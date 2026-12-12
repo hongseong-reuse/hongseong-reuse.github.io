@@ -44,8 +44,8 @@
   .chips button { border:1px solid var(--line); background:#fff; border-radius:99px; padding:9px 14px; font-size:15px; font-weight:600; color:var(--ink); }
   .chips button.on { background:var(--g); border-color:var(--g); color:#fff; }
   /* 눌러서 고르는 버튼 */
-  .groups { display:flex; gap:6px; }
-  .groups button { flex:1; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:13px 2px; font-size:17px; font-weight:800; color:var(--ink); font-family:inherit; }
+  .groups { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+  .groups button { flex:1; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:10px 2px; min-height:52px; font-size:15px; line-height:1.25; word-break:keep-all; font-weight:800; color:var(--ink); font-family:inherit; }
   .groups button.on { background:var(--g); border-color:var(--g); color:#fff; }
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
   .grid button { border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:13px 4px; font-size:16px; font-weight:700; color:var(--ink); font-family:inherit; min-height:50px; word-break:keep-all; }
@@ -218,7 +218,7 @@
     <div id="admBody" class="hide">
       <div class="cols">
         <div class="card">
-          <h2>부서와 분류 <span class="muted">(본관·별관·의회·기타)</span></h2>
+          <h2>부서와 분류 <span class="muted">(건물)</span></h2>
           <div id="edDepts"></div>
           <button type="button" class="btn" id="addDept">+ 부서 추가</button>
         </div>
@@ -310,12 +310,17 @@
     var q = new URLSearchParams(location.search);
     BOOT = { loc: q.get('loc') || '', page: q.get('page') || '', url: location.origin + location.pathname,
       config: { places: ['홍성군청'],
-        depts: ['기획감사담당관', '혁신전략담당관', '홍보전산담당관', '미래교육담당관', '전국체전준비단', '자치행정과', '안전관리과', '민원지적과', '세무과', '회계과', '문화유산과', '체육관광과', '복지정책과', '충효예복지과', '경제정책과', '기업지원과', '농업정책과', '축산과', '산림녹지과', '해양수산과', '건설과', '건축허가과', '도시과', '교통과', '환경과', '의회사무과', '홍성읍', '수도사업소'],
+        depts: ['기획감사담당관', '안전관리과', '행정안전국장실', '문화복지국장실', '부군수실', '문서실', '제1회의실', '자치행정과', '군수실', '혁신전략담당관', '홍보전산담당관', '기업지원과', '경제정책과', '환경과', '문화유산과', '축산과', '구제역AI비상대책상황실', '산림녹지과', '대강당', '교통상황실', '회계과', '세무과', '농협', '민원지적과', '건설과', '미래교육담당관', '도시과', '건축허가과', '본회의장', '전문위원실', '부의장실', '의장실', '의회사무국', '소회의실', '의원사무실', '복지정책과', '충효예복지과', '공시지가사무실', '해양수산과', '농업정책과', '지역개발국장실', '경제농업국장실', '전국체전준비단', '체육관광과', '교통과'],
         groups: [
-          { name: '본관', depts: ['기획감사담당관', '혁신전략담당관', '홍보전산담당관', '자치행정과', '안전관리과', '민원지적과', '세무과', '회계과', '복지정책과', '충효예복지과'] },
-          { name: '별관', depts: ['미래교육담당관', '전국체전준비단', '문화유산과', '체육관광과', '경제정책과', '기업지원과', '농업정책과', '축산과', '산림녹지과', '해양수산과', '건설과', '건축허가과', '도시과', '교통과', '환경과'] },
-          { name: '의회', depts: ['의회사무과'] },
-          { name: '기타', depts: ['홍성읍', '수도사업소'] }],
+          { name: '본관', depts: ['기획감사담당관', '안전관리과', '행정안전국장실', '문화복지국장실', '부군수실', '문서실', '제1회의실', '자치행정과', '군수실', '혁신전략담당관', '홍보전산담당관', '기업지원과', '경제정책과'] },
+          { name: '별관 1동', depts: ['환경과', '문화유산과', '축산과', '구제역AI비상대책상황실', '산림녹지과', '대강당', '교통상황실', '회계과', '세무과', '농협', '민원지적과'] },
+          { name: '별관 2동', depts: ['건설과', '미래교육담당관'] },
+          { name: '별관 3동', depts: ['도시과', '건축허가과'] },
+          { name: '의회사무국', depts: ['본회의장', '전문위원실', '부의장실', '의장실', '의회사무국', '소회의실', '의원사무실'] },
+          { name: '(구)홍성읍청사', depts: ['복지정책과', '충효예복지과', '공시지가사무실', '안전관리과', '해양수산과'] },
+          { name: '(구)홍성읍청사 별관', depts: ['농업정책과'] },
+          { name: '국장실', depts: ['지역개발국장실', '경제농업국장실'] },
+          { name: '기타', depts: ['전국체전준비단', '체육관광과', '교통과'] }],
         purposes: ['민원인 응대', '회의·내방객 응대', '행사', '기타'] } };
   }
   var CFG = BOOT.config;
@@ -484,7 +489,7 @@
   function check() {
     if (!state.place) return '장소를 선택해 주세요';
     if (state.mode === '직원') {
-      if (!dept()) return state.etc ? '부서명을 입력해 주세요' : (state.group ? '부서를 눌러 주세요' : '본관·별관·의회·기타 중에서 눌러 주세요');
+      if (!dept()) return state.etc ? '부서명을 입력해 주세요' : (state.group ? '부서를 눌러 주세요' : '건물을 먼저 눌러 주세요');
       if (!state.purpose) return '용도를 눌러 주세요';
       if (num('use12') + num('use16') + num('ret12') + num('ret16') <= 0) return '가져가는 수량이나 반납 수량을 입력해 주세요';
       if (!$('staffName').value.trim()) return '이름을 입력해 주세요';
@@ -671,7 +676,8 @@
     $('admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !setup) $('admLoginBtn').click(); });
 
     // 목록 편집 칸
-    var GNAMES = ['본관', '별관', '의회', '기타'];
+    var GNAMES = ['본관', '별관 1동', '별관 2동', '별관 3동', '의회사무국', '(구)홍성읍청사', '(구)홍성읍청사 별관', '국장실', '기타'];
+    GROUPS.forEach(function (g) { if (GNAMES.indexOf(g.name) < 0) GNAMES.push(g.name); });
     function row(box, value, group) {
       var d = document.createElement('div'); d.className = 'erow';
       var i = document.createElement('input'); i.type = 'text'; i.maxLength = 30; i.value = value || ''; d.appendChild(i);
