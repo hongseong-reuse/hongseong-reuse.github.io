@@ -281,12 +281,21 @@
   function rpc(name) {
     var a = [].slice.call(arguments, 1);
     if (GAS) return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no); r[name].apply(r, a); });
-    return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: a }) })
-      .then(function (r) { if (!r.ok) throw new Error('서버 응답 오류 (' + r.status + ')'); return r.json(); })
-      .then(function (o) { if (!o.ok) throw new Error(o.error || '오류'); return o.data; });
+    // 불러오기(설정·현황)는 연결이 끊기면 두 번까지 다시 시도. 기록 저장은 중복 방지를 위해 한 번만.
+    var tries = (name === 'getConfig' || name === 'getStatus') ? 3 : 1;
+    function once() {
+      return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: a }) })
+        .then(function (r) { if (!r.ok) throw new Error('서버 응답 오류 (' + r.status + ')'); return r.json(); });
+    }
+    function attempt(n) {
+      return once().catch(function (e) {
+        if (n <= 1) throw e;
+        return new Promise(function (ok) { setTimeout(ok, 800); }).then(function () { return attempt(n - 1); });
+      });
+    }
+    return attempt(tries).then(function (o) { if (!o.ok) throw new Error(o.error || '오류'); return o.data; });
   }
-
   if (REMOTE) {
     // 설정을 휴대폰에 기억해 두고 바로 화면을 띄움(서버 응답을 기다리지 않음). 바뀐 설정은 다음 접속부터 반영.
     var boot = function (cfg) { main({ loc: QS.get('loc') || '', page: QS.get('page') || '', url: location.origin + location.pathname, config: cfg }); };
