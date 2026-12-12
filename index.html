@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>홍성군 다회용컵 관리대장</title>
+<style>
+  /* 홍성군청 누리집 톤: 남색 바탕에 주홍 강조 */
+  :root { --g:#1b3f7a; --g2:#e9f0fa; --acc:#e8442b; --ink:#1b2333; --sub:#667085; --line:#dce3ee; --bg:#f2f6fb; --warn:#c8361c; --warnbg:#fdeeea; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; font-size:16px; line-height:1.45; }
+  .wrap { max-width:520px; margin:0 auto; padding:0 14px 110px; }
+  header { padding:18px 2px 10px; display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+  header h1 { font-size:20px; margin:0; letter-spacing:-.3px; }
+  header .place { font-size:13px; font-weight:700; color:var(--g); background:var(--g2); padding:5px 10px; border-radius:99px; white-space:nowrap; }
+  .notice { background:var(--warnbg); color:var(--warn); border-radius:12px; padding:10px 12px; font-size:14px; font-weight:600; }
+  .notice small { display:block; font-weight:500; margin-top:2px; }
+  .tabs { display:flex; gap:6px; margin:14px 0 12px; border-bottom:1px solid var(--line); }
+  .tabs button { flex:1; border:0; background:none; padding:10px 4px; font-size:16px; font-weight:700; color:var(--sub); border-bottom:3px solid transparent; margin-bottom:-1px; }
+  .tabs button.on { color:var(--g); border-bottom-color:var(--acc); }
+  header h1 small { display:block; font-size:12px; font-weight:700; color:var(--acc); letter-spacing:0; margin-bottom:1px; }
+  /* 관리자 */
+  .wrap.wide { max-width:860px; }
+  .erow { display:flex; gap:6px; margin-bottom:6px; align-items:center; }
+  .erow input[type=text] { flex:1; min-width:0; padding:9px 10px; font-size:15px; }
+  .erow select { flex:none; width:86px; border:1.5px solid var(--line); border-radius:12px; padding:9px 6px; font-size:15px; font-family:inherit; background:#fff; color:var(--ink); }
+  .erow .x { flex:none; width:38px; height:38px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--warn); font-size:18px; font-weight:700; }
+  .btn { border:1.5px solid var(--g); background:#fff; color:var(--g); border-radius:10px; padding:9px 14px; font-size:15px; font-weight:700; font-family:inherit; }
+  .btn.pri { background:var(--g); color:#fff; }
+  .btn.del { border-color:var(--line); color:var(--warn); padding:5px 9px; font-size:13px; }
+  .btn:disabled { opacity:.5; }
+  .cols { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:720px) { .cols { grid-template-columns:1fr 1fr; } }
+  .scroll { overflow-x:auto; }
+  .scroll table { min-width:560px; }
+  input[type=password] { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:12px; font-size:17px; font-family:inherit; background:#fff; color:var(--ink); margin-bottom:8px; }
+  input[type=password]:focus { outline:none; border-color:var(--g); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:14px; color:var(--sub); margin:0 0 8px; font-weight:700; }
+  .seg { display:flex; background:#e9efeb; border-radius:12px; padding:4px; margin-bottom:12px; }
+  .seg button { flex:1; border:0; background:none; padding:11px 4px; border-radius:9px; font-size:16px; font-weight:700; color:var(--sub); }
+  .seg button.on { background:#fff; color:var(--g); box-shadow:0 1px 3px rgba(0,0,0,.12); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chips button { border:1px solid var(--line); background:#fff; border-radius:99px; padding:9px 14px; font-size:15px; font-weight:600; color:var(--ink); }
+  .chips button.on { background:var(--g); border-color:var(--g); color:#fff; }
+  /* 눌러서 고르는 버튼 */
+  .groups { display:flex; gap:6px; }
+  .groups button { flex:1; border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:13px 2px; font-size:17px; font-weight:800; color:var(--ink); font-family:inherit; }
+  .groups button.on { background:var(--g); border-color:var(--g); color:#fff; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .grid button { border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:13px 4px; font-size:16px; font-weight:700; color:var(--ink); font-family:inherit; min-height:50px; word-break:keep-all; }
+  .grid button.on { background:var(--g2); border-color:var(--g); color:var(--g); }
+  #deptGrid { margin-top:8px; }
+  .picked { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .picked b { font-size:19px; }
+  .picked b small { font-size:13px; color:var(--sub); font-weight:600; margin-left:6px; }
+  .picked button { border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:8px 14px; font-size:15px; font-weight:700; color:var(--g); font-family:inherit; flex:none; }
+  input[type=text] { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:12px; font-size:17px; font-family:inherit; background:#fff; color:var(--ink); }
+  input[type=text]:focus { outline:none; border-color:var(--g); }
+  .qty { display:flex; align-items:center; gap:8px; margin-top:8px; }
+  .qty label { width:74px; font-weight:700; font-size:15px; }
+  .qty label small { display:block; font-weight:500; color:var(--sub); font-size:12px; }
+  .qty button { width:48px; height:48px; border-radius:12px; border:1.5px solid var(--line); background:#fff; font-size:24px; font-weight:700; color:var(--g); flex:none; }
+  .qty input { flex:1; min-width:0; text-align:center; font-size:22px; font-weight:800; padding:9px 4px; }
+  .qty .unit { color:var(--sub); font-size:14px; width:16px; }
+  .hide { display:none !important; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(244,247,245,.96); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .bar .in { max-width:520px; margin:0 auto; }
+  .bar .sum { font-size:13px; color:var(--sub); margin-bottom:6px; text-align:center; min-height:18px; }
+  .bar button { width:100%; border:0; border-radius:14px; background:var(--g); color:#fff; font-size:18px; font-weight:800; padding:15px; }
+  .bar button:disabled { background:#a9b8d0; }
+  .toast { position:fixed; left:50%; top:18px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:11px 18px; border-radius:99px; font-size:15px; font-weight:700; z-index:9; max-width:90%; text-align:center; }
+  .toast.err { background:#b3261e; }
+  /* 현황 */
+  .kpis { display:flex; gap:8px; margin-bottom:12px; }
+  .kpi { flex:1; background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 8px; text-align:center; }
+  .kpi b { display:block; font-size:24px; letter-spacing:-.5px; }
+  .kpi span { font-size:12px; color:var(--sub); }
+  .kpi.stock { background:var(--g2); border-color:var(--g2); }
+  .kpi.stock b { color:var(--g); font-size:28px; }
+  .kpi.stock.low b { color:var(--acc); }
+  .row { display:flex; align-items:center; gap:8px; padding:6px 0; font-size:15px; }
+  .row .nm { width:112px; flex:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .tr { flex:1; height:10px; background:#edf2ef; border-radius:99px; overflow:hidden; }
+  .row .tr i { display:block; height:100%; background:var(--g); border-radius:99px; }
+  .row .q { width:56px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--sub); font-size:12px; font-weight:700; }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tag { display:inline-block; font-size:11px; font-weight:700; padding:1px 6px; border-radius:6px; background:var(--g2); color:var(--g); }
+  .tag.v { background:var(--warnbg); color:var(--warn); }
+  .muted { color:var(--sub); font-size:13px; }
+  .empty { text-align:center; color:var(--sub); padding:18px 0; font-size:14px; }
+  .qrbox { text-align:center; padding:18px 10px; page-break-inside:avoid; }
+  .qrbox h3 { margin:0 0 4px; font-size:22px; }
+  .qrbox .code { display:inline-block; padding:10px; background:#fff; }
+  .qrbox .url { font-size:11px; color:var(--sub); word-break:break-all; margin-top:6px; }
+  @media print { .tabs, .notice, header, .bar, .noprint { display:none !important; } body { background:#fff; } .card { border:0; } .qrbox { height:48vh; } }
+</style>
+</head>
+<body>
+<script id="boot" type="application/json"><?!= boot ?></script>
+<div class="wrap" id="wrap">
+  <header>
+    <h1><small>홍성군</small>다회용컵 관리대장</h1>
+    <span class="place" id="placeBadge"></span>
+  </header>
+  <div class="notice">다회용컵은 민원인 응대용입니다.<small>직원은 개인 텀블러를 사용해 주세요.</small></div>
+
+  <div class="tabs" id="tabs">
+    <button data-tab="form" class="on">입력</button>
+    <button data-tab="status">이용 현황</button>
+    <button data-tab="qr" class="hide" id="qrTabBtn">QR 인쇄</button>
+    <button data-tab="admin" class="hide" id="admTabBtn">관리자</button>
+  </div>
+
+  <!-- 입력 -->
+  <section id="tab-form">
+    <div class="card hide" id="placeCard">
+      <h2>장소</h2>
+      <div class="chips" id="placeChips"></div>
+    </div>
+
+    <div class="seg" id="modeSeg">
+      <button data-mode="직원" class="on">직원 사용</button>
+      <button data-mode="업체">업체 수거·납품</button>
+    </div>
+
+    <div id="staffPanel">
+      <div class="card">
+        <h2>부서</h2>
+        <div class="picked hide" id="deptPicked"><b id="deptName"></b><button type="button" id="deptChange">변경</button></div>
+        <div id="deptPick">
+          <div class="groups" id="groupBtns"></div>
+          <div class="grid" id="deptGrid"></div>
+          <input type="text" id="deptEtc" class="hide" placeholder="부서명 직접 입력" maxlength="30" style="margin-top:8px">
+        </div>
+      </div>
+      <div class="card" id="purposeCard">
+        <h2>용도</h2>
+        <div class="grid" id="purposeGrid"></div>
+      </div>
+      <div class="card" id="qtyCard">
+        <h2>가져가는 수량</h2>
+        <div class="qty"><label>12oz<small>작은 컵</small></label><button type="button" data-step="-1" data-for="use12">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="use12" value="0" maxlength="4"><button type="button" data-step="1" data-for="use12">+</button><span class="unit">개</span></div>
+        <div class="qty"><label>16oz<small>큰 컵</small></label><button type="button" data-step="-1" data-for="use16">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="use16" value="0" maxlength="4"><button type="button" data-step="1" data-for="use16">+</button><span class="unit">개</span></div>
+      </div>
+      <div class="card">
+        <h2>반납하는 수량 <span class="muted">(다 쓴 컵, 없으면 0)</span></h2>
+        <div class="qty"><label>12oz<small>작은 컵</small></label><button type="button" data-step="-1" data-for="ret12">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="ret12" value="0" maxlength="4"><button type="button" data-step="1" data-for="ret12">+</button><span class="unit">개</span></div>
+        <div class="qty"><label>16oz<small>큰 컵</small></label><button type="button" data-step="-1" data-for="ret16">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="ret16" value="0" maxlength="4"><button type="button" data-step="1" data-for="ret16">+</button><span class="unit">개</span></div>
+      </div>
+      <div class="card">
+        <h2>이름 <span class="muted">(담당자만 확인하며 현황에는 공개되지 않습니다)</span></h2>
+        <input type="text" id="staffName" placeholder="이름" maxlength="20" autocomplete="name">
+      </div>
+    </div>
+
+    <div id="vendorPanel" class="hide">
+      <div class="card">
+        <h2>수거 (사용한 컵)</h2>
+        <div class="qty"><label>12oz</label><button type="button" data-step="-10" data-for="col12">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="col12" value="0" maxlength="4"><button type="button" data-step="10" data-for="col12">+</button><span class="unit">개</span></div>
+        <div class="qty"><label>16oz</label><button type="button" data-step="-10" data-for="col16">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="col16" value="0" maxlength="4"><button type="button" data-step="10" data-for="col16">+</button><span class="unit">개</span></div>
+      </div>
+      <div class="card">
+        <h2>납품 (세척한 컵)</h2>
+        <div class="qty"><label>12oz</label><button type="button" data-step="-10" data-for="del12">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="del12" value="0" maxlength="4"><button type="button" data-step="10" data-for="del12">+</button><span class="unit">개</span></div>
+        <div class="qty"><label>16oz</label><button type="button" data-step="-10" data-for="del16">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="del16" value="0" maxlength="4"><button type="button" data-step="10" data-for="del16">+</button><span class="unit">개</span></div>
+      </div>
+      <div class="card">
+        <h2>담당자 <span class="muted">(선택)</span></h2>
+        <input type="text" id="vendorName" placeholder="수거·납품 담당자 이름" maxlength="20">
+      </div>
+    </div>
+  </section>
+
+  <!-- 이용 현황 -->
+  <section id="tab-status" class="hide">
+    <div class="card" style="padding-bottom:10px">
+      <h2>지금 남은 컵 <span class="muted">(납품받은 수량 − 가져간 수량)</span></h2>
+      <div class="kpis" style="margin-bottom:0">
+        <div class="kpi stock"><b id="kS12">-</b><span>12oz 작은 컵</span></div>
+        <div class="kpi stock"><b id="kS16">-</b><span>16oz 큰 컵</span></div>
+        <div class="kpi stock"><b id="kSAll">-</b><span>합계</span></div>
+      </div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kToday">-</b><span>오늘 사용</span></div>
+      <div class="kpi"><b id="kMonth">-</b><span>이번 달 사용</span></div>
+      <div class="kpi"><b id="kTotal">-</b><span>누적 사용</span></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><b id="kRet">-</b><span>반납 누계</span></div>
+      <div class="kpi"><b id="kDel">-</b><span>납품 누계</span></div>
+      <div class="kpi"><b id="kCol">-</b><span>수거 누계</span></div>
+    </div>
+    <div class="card"><h2>이번 달 부서별 사용량</h2><div id="sDepts"></div></div>
+    <div class="card"><h2>이번 달 용도별 사용량</h2><div id="sPurposes"></div></div>
+    <p class="muted" id="asOf" style="text-align:center"></p>
+  </section>
+
+  <!-- QR 인쇄 (주소 뒤에 ?page=qr 를 붙여 열면 보입니다) -->
+  <section id="tab-qr" class="hide">
+    <p class="muted noprint">인쇄해서 거치대에 붙여 주세요. <button type="button" onclick="window.print()" style="margin-left:6px">인쇄</button></p>
+    <div id="qrList"></div>
+  </section>
+
+  <!-- 관리자 (주소 뒤에 ?page=admin 을 붙여 열면 보입니다) -->
+  <section id="tab-admin" class="hide">
+    <div class="card" id="admLogin" style="max-width:420px;margin:0 auto 12px">
+      <h2 id="admLoginTitle">관리자 로그인</h2>
+      <p class="muted" id="admLoginMsg" style="margin:0 0 10px"></p>
+      <input type="password" id="admPw" placeholder="비밀번호" maxlength="64" autocomplete="current-password">
+      <input type="password" id="admPw2" class="hide" placeholder="비밀번호 다시 입력" maxlength="64" autocomplete="new-password">
+      <button type="button" class="btn pri" id="admLoginBtn" style="width:100%">로그인</button>
+    </div>
+    <div id="admBody" class="hide">
+      <div class="cols">
+        <div class="card">
+          <h2>부서와 분류 <span class="muted">(본관·별관·의회·기타)</span></h2>
+          <div id="edDepts"></div>
+          <button type="button" class="btn" id="addDept">+ 부서 추가</button>
+        </div>
+        <div>
+          <div class="card hide" id="admPlaceCard">
+            <h2>장소 <span class="muted">(이름을 바꾸면 그 장소의 QR을 다시 인쇄해야 합니다)</span></h2>
+            <div id="edPlaces"></div>
+            <button type="button" class="btn" id="addPlace">+ 장소 추가</button>
+          </div>
+          <div class="card">
+            <h2>용도</h2>
+            <div id="edPurposes"></div>
+            <button type="button" class="btn" id="addPurpose">+ 용도 추가</button>
+          </div>
+          <div class="card">
+            <h2>기초 재고 <span class="muted">(대장을 쓰기 전부터 놓여 있던 깨끗한 컵 수)</span></h2>
+            <div class="erow"><span style="width:52px;font-weight:700">12oz</span><input type="text" inputmode="numeric" id="base12" maxlength="7" value="0"></div>
+            <div class="erow"><span style="width:52px;font-weight:700">16oz</span><input type="text" inputmode="numeric" id="base16" maxlength="7" value="0"></div>
+            <button type="button" class="btn pri" id="admSave" style="width:100%">설정 저장</button>
+            <p class="muted" style="margin:8px 0 0">저장하면 입력 화면에 바로 반영됩니다.</p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>기록 <span class="muted" id="admCount"></span> <button type="button" class="btn del" id="admReload" style="color:var(--g)">새로 고침</button></h2>
+        <div class="scroll" id="admRecords"></div>
+      </div>
+      <div class="card" style="max-width:420px">
+        <h2>비밀번호 변경</h2>
+        <input type="password" id="admOld" placeholder="현재 비밀번호" maxlength="64" autocomplete="current-password">
+        <input type="password" id="admNew" placeholder="새 비밀번호 (6자 이상)" maxlength="64" autocomplete="new-password">
+        <button type="button" class="btn" id="admPwBtn">변경</button>
+        <button type="button" class="btn" id="admLogout" style="float:right">로그아웃</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="bar" id="bar">
+  <div class="in">
+    <div class="sum" id="sumLine"></div>
+    <button id="submitBtn" type="button">기록하기</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  // 독립 페이지(구글 밖에 올린 화면)가 기록을 주고받는 서버 주소
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyj73AC8nICN2nafPShRYu89t3JrTJRWzyvJ_5_V5dpgEUhFM1lH7OamKHtUVZ6Hg/exec';
+  var GAS = !!(window.google && google.script && google.script.run);
+  var QS = new URLSearchParams(location.search);
+  var LOCAL = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  var REMOTE = !GAS && (!LOCAL || QS.get('live') === '1');   // 구글 로그인과 무관하게 서버와 직접 통신
+
+  // 서버 함수 호출: 구글 안에서는 google.script.run, 밖에서는 로그인 정보 없이 직접 전송
+  function rpc(name) {
+    var a = [].slice.call(arguments, 1);
+    if (GAS) return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no); r[name].apply(r, a); });
+    return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: a }) })
+      .then(function (r) { if (!r.ok) throw new Error('서버 응답 오류 (' + r.status + ')'); return r.json(); })
+      .then(function (o) { if (!o.ok) throw new Error(o.error || '오류'); return o.data; });
+  }
+
+  if (REMOTE) {
+    rpc('getConfig').then(function (cfg) {
+      main({ loc: QS.get('loc') || '', page: QS.get('page') || '', url: location.origin + location.pathname, config: cfg });
+    }).catch(function () {
+      document.body.insertAdjacentHTML('afterbegin', '<p style="margin:24px;padding:16px;border-radius:12px;background:#fdeeea;color:#c8361c;font-weight:700">서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 새로 고침 해 주세요.</p>');
+    });
+  } else main(null);
+
+  function main(PRE) {
+  // ---------- 시작 정보 ----------
+  var BOOT = PRE;
+  if (!BOOT) { try { BOOT = JSON.parse($('boot').textContent); } catch (e) { BOOT = null; } }
+  var LIVE = GAS || REMOTE;
+  if (!BOOT) {   // 구글에 올리기 전, 파일만 열어 볼 때 쓰는 시험용 값
+    var q = new URLSearchParams(location.search);
+    BOOT = { loc: q.get('loc') || '', page: q.get('page') || '', url: location.origin + location.pathname,
+      config: { places: ['홍성군청'],
+        depts: ['기획감사담당관', '혁신전략담당관', '홍보전산담당관', '미래교육담당관', '전국체전준비단', '자치행정과', '안전관리과', '민원지적과', '세무과', '회계과', '문화유산과', '체육관광과', '복지정책과', '충효예복지과', '경제정책과', '기업지원과', '농업정책과', '축산과', '산림녹지과', '해양수산과', '건설과', '건축허가과', '도시과', '교통과', '환경과', '의회사무과', '홍성읍', '수도사업소'],
+        groups: [
+          { name: '본관', depts: ['기획감사담당관', '혁신전략담당관', '홍보전산담당관', '자치행정과', '안전관리과', '민원지적과', '세무과', '회계과', '복지정책과', '충효예복지과'] },
+          { name: '별관', depts: ['미래교육담당관', '전국체전준비단', '문화유산과', '체육관광과', '경제정책과', '기업지원과', '농업정책과', '축산과', '산림녹지과', '해양수산과', '건설과', '건축허가과', '도시과', '교통과', '환경과'] },
+          { name: '의회', depts: ['의회사무과'] },
+          { name: '기타', depts: ['홍성읍', '수도사업소'] }],
+        purposes: ['민원인 응대', '회의·내방객 응대', '행사', '기타'] } };
+  }
+  var CFG = BOOT.config;
+  var GROUPS = (CFG.groups && CFG.groups.length) ? CFG.groups : [{ name: '전체', depts: CFG.depts }, { name: '기타', depts: [] }];
+  var ETC = '직접 입력';
+
+  // ---------- 서버 연결 ----------
+  var api = LIVE ? {
+    add: function (r) { return rpc('addRecord', r); },
+    status: function () { return rpc('getStatus'); }
+  } : (function () {  // 시험용: 이 기기에만 저장
+    var KEY = 'cupLedgerDemo';
+    function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    function day(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+    function status() {
+      var rows = load(), now = new Date(), today = day(now), month = today.slice(0, 7);
+      var places = {}, depts = {}, purposes = {}, sum = { today: 0, month: 0, total: 0 }, stock = { s12: 0, s16: 0 };
+      rows.forEach(function (r) {
+        var d = day(new Date(r.at)), use = r.use12 + r.use16;
+        var p = places[r.place] || (places[r.place] = { name: r.place, use: 0, col: 0, del: 0, ret: 0, monthUse: 0 });
+        p.ret += (r.ret12 || 0) + (r.ret16 || 0); stock.s12 += r.del12 - r.use12; stock.s16 += r.del16 - r.use16; p.use += use; p.col += r.col12 + r.col16; p.del += r.del12 + r.del16; sum.total += use;
+        if (d === today) sum.today += use;
+        if (d.slice(0, 7) === month) { sum.month += use; p.monthUse += use;
+          if (use > 0) { depts[r.dept] = (depts[r.dept] || 0) + use; purposes[r.purpose] = (purposes[r.purpose] || 0) + use; } }
+      });
+      function list(o) { return Object.keys(o).map(function (k) { return { name: k, qty: o[k] }; }).sort(function (a, b) { return b.qty - a.qty; }); }
+      return { asOf: today + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' (시험용: 이 기기에만 저장)', month: month, sum: sum, stock: stock,
+        places: Object.keys(places).map(function (k) { return places[k]; }), depts: list(depts).slice(0, 12), purposes: list(purposes),
+        recent: rows.slice(-40).reverse().map(function (r) { var d = new Date(r.at);
+          return { time: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()), place: r.place,
+            type: r.type === '업체' ? '업체 수거·납품' : '직원 사용', dept: r.dept, purpose: r.purpose, use12: r.use12, use16: r.use16, ret: (r.ret12 || 0) + (r.ret16 || 0), col: r.col12 + r.col16, del: r.del12 + r.del16 }; }) };
+    }
+    return {
+      add: function (r) { var rows = load(); var x = { at: Date.now(), place: r.place, type: r.type, dept: r.dept || '', purpose: r.purpose || '', name: r.name || '',
+          use12: +r.use12 || 0, use16: +r.use16 || 0, ret12: +r.ret12 || 0, ret16: +r.ret16 || 0, col12: +r.col12 || 0, col16: +r.col16 || 0, del12: +r.del12 || 0, del16: +r.del16 || 0 };
+        rows.push(x); localStorage.setItem(KEY, JSON.stringify(rows)); return Promise.resolve(status()); },
+      status: function () { return Promise.resolve(status()); }
+    };
+  })();
+
+  // ---------- 상태 ----------
+  var state = { place: '', mode: '직원', group: '', dept: '', etc: false, picking: true, purpose: CFG.purposes[0] || '' };
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem('cupLedgerMe')) || {}; } catch (e) {}
+
+  // 장소: QR 주소(?loc=)에 들어 있으면 그대로, 없으면 고르게 함
+  if (CFG.places.indexOf(BOOT.loc) >= 0) state.place = BOOT.loc;
+  else if (CFG.places.length === 1) state.place = CFG.places[0];
+  function drawPlace() {
+    $('placeBadge').textContent = state.place || '장소 선택 필요';
+    var fixed = CFG.places.indexOf(BOOT.loc) >= 0 || CFG.places.length === 1;
+    $('placeCard').classList.toggle('hide', fixed);
+    if (!fixed) {
+      $('placeChips').innerHTML = '';
+      CFG.places.forEach(function (p) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = p;
+        if (p === state.place) b.className = 'on';
+        b.onclick = function () { state.place = p; drawPlace(); summary(); };
+        $('placeChips').appendChild(b);
+      });
+    }
+  }
+  drawPlace();
+  if (CFG.places.length === 1) $('placeBadge').classList.add('hide');   // 장소가 한 곳이면 표시하지 않음
+
+  // ---------- 부서: 대분류를 누르면 부서가 보이고, 부서를 누르면 바로 다음으로 ----------
+  function groupOf(d) {
+    for (var i = 0; i < GROUPS.length; i++) if (GROUPS[i].depts.indexOf(d) >= 0) return GROUPS[i].name;
+    return '';
+  }
+  function btn(text, on, fn) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = text;
+    if (on) b.className = 'on';
+    b.addEventListener('click', fn); return b;
+  }
+  function next(id) {   // 다음 칸이 보이도록 화면을 내림
+    setTimeout(function () { var el = $(id); if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+  }
+  function dept() { return state.etc ? $('deptEtc').value.trim() : state.dept; }
+  function drawDept() {
+    var done = !state.picking && !!dept();
+    $('deptPicked').classList.toggle('hide', !done);
+    $('deptPick').classList.toggle('hide', done);
+    if (done) {
+      $('deptName').innerHTML = esc(dept()) + '<small>' + esc(state.group) + '</small>';
+      return;
+    }
+    $('groupBtns').innerHTML = ''; $('deptGrid').innerHTML = '';
+    GROUPS.forEach(function (g) {
+      $('groupBtns').appendChild(btn(g.name, g.name === state.group, function () {
+        state.group = g.name; state.etc = false; drawDept(); summary();
+      }));
+    });
+    var cur = null;
+    GROUPS.forEach(function (g) { if (g.name === state.group) cur = g; });
+    if (cur) {
+      cur.depts.forEach(function (d) {
+        $('deptGrid').appendChild(btn(d, !state.etc && d === state.dept, function () {
+          state.dept = d; state.etc = false; state.picking = false; drawDept(); summary(); next('qtyCard');
+        }));
+      });
+      if (cur.name === '기타') {
+        $('deptGrid').appendChild(btn(ETC, state.etc, function () {
+          state.etc = true; drawDept(); summary(); $('deptEtc').focus();
+        }));
+      }
+    }
+    $('deptEtc').classList.toggle('hide', !state.etc);
+  }
+  $('deptChange').addEventListener('click', function () { state.picking = true; drawDept(); summary(); });
+  $('deptEtc').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && dept()) { state.picking = false; drawDept(); summary(); next('qtyCard'); }
+  });
+  $('deptEtc').addEventListener('blur', function () {
+    if (state.etc && dept()) { state.picking = false; drawDept(); summary(); }
+  });
+
+  function drawPurpose() {
+    $('purposeGrid').innerHTML = '';
+    CFG.purposes.forEach(function (p) {
+      $('purposeGrid').appendChild(btn(p, p === state.purpose, function () {
+        state.purpose = p; drawPurpose(); summary(); next('qtyCard');
+      }));
+    });
+  }
+
+  // 지난번에 고른 부서와 이름을 기억해 두었다가 바로 채움
+  if (saved.name) $('staffName').value = saved.name;
+  if (saved.etc && saved.deptEtc) {
+    state.etc = true; state.group = '기타'; $('deptEtc').value = saved.deptEtc; state.picking = false;
+  } else if (saved.dept && groupOf(saved.dept)) {
+    state.dept = saved.dept; state.group = groupOf(saved.dept); state.picking = false;
+  }
+
+  // 숫자 칸: 숫자만, 숫자 키패드
+  var NUMS = ['use12', 'use16', 'ret12', 'ret16', 'col12', 'col16', 'del12', 'del16'];
+  function num(id) { var n = parseInt($(id).value, 10); return isNaN(n) || n < 0 ? 0 : Math.min(n, 5000); }
+  NUMS.forEach(function (id) {
+    var el = $(id);
+    el.addEventListener('focus', function () { if (el.value === '0') el.value = ''; else el.select(); });
+    el.addEventListener('input', function () { el.value = el.value.replace(/[^0-9]/g, '').slice(0, 4); summary(); });
+    el.addEventListener('blur', function () { el.value = String(num(id)); summary(); });
+  });
+  document.querySelectorAll('.qty button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-for');
+      $(id).value = String(Math.max(0, Math.min(5000, num(id) + parseInt(b.getAttribute('data-step'), 10))));
+      summary();
+    });
+  });
+  ['staffName', 'deptEtc', 'vendorName'].forEach(function (id) { $(id).addEventListener('input', summary); });
+
+  // 직원 / 업체 전환
+  document.querySelectorAll('#modeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.mode = b.getAttribute('data-mode');
+      document.querySelectorAll('#modeSeg button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $('staffPanel').classList.toggle('hide', state.mode !== '직원');
+      $('vendorPanel').classList.toggle('hide', state.mode !== '업체');
+      summary();
+    });
+  });
+
+  // 무엇이 빠졌는지 알려 주고, 다 채워지면 요약을 보여 줌
+  function check() {
+    if (!state.place) return '장소를 선택해 주세요';
+    if (state.mode === '직원') {
+      if (!dept()) return state.etc ? '부서명을 입력해 주세요' : (state.group ? '부서를 눌러 주세요' : '본관·별관·의회·기타 중에서 눌러 주세요');
+      if (!state.purpose) return '용도를 눌러 주세요';
+      if (num('use12') + num('use16') + num('ret12') + num('ret16') <= 0) return '가져가는 수량이나 반납 수량을 입력해 주세요';
+      if (!$('staffName').value.trim()) return '이름을 입력해 주세요';
+      return '';
+    }
+    if (num('col12') + num('col16') + num('del12') + num('del16') <= 0) return '수거 또는 납품 수량을 입력해 주세요';
+    return '';
+  }
+  function summary() {
+    var miss = check(), line;
+    if (miss) line = miss;
+    else if (state.mode === '직원') line = state.place + ' · ' + dept() + ' · ' + state.purpose + ' · ' + (num('use12') + num('use16')) + '개' + (num('ret12') + num('ret16') > 0 ? ' · 반납 ' + (num('ret12') + num('ret16')) + '개' : '');
+    else line = state.place + ' · 수거 ' + (num('col12') + num('col16')) + '개 · 납품 ' + (num('del12') + num('del16')) + '개';
+    $('sumLine').textContent = line;
+    $('submitBtn').disabled = !!miss;
+  }
+  drawDept(); drawPurpose(); summary();
+
+  function toast(msg, err) {
+    var t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, err ? 4000 : 2200);
+  }
+
+  $('submitBtn').addEventListener('click', function () {
+    if (check()) return;
+    var rec = { place: state.place, type: state.mode };
+    if (state.mode === '직원') {
+      rec.dept = dept(); rec.purpose = state.purpose; rec.name = $('staffName').value.trim();
+      rec.use12 = num('use12'); rec.use16 = num('use16'); rec.ret12 = num('ret12'); rec.ret16 = num('ret16');
+    } else {
+      rec.name = $('vendorName').value.trim();
+      rec.col12 = num('col12'); rec.col16 = num('col16'); rec.del12 = num('del12'); rec.del16 = num('del16');
+    }
+    var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '기록하는 중…';
+    api.add(rec).then(function (st) {
+      if (state.mode === '직원') {
+        try { localStorage.setItem('cupLedgerMe', JSON.stringify({ dept: state.dept, etc: state.etc, deptEtc: $('deptEtc').value.trim(), name: rec.name })); } catch (e) {}
+        state.picking = false; drawDept();
+      }
+      NUMS.forEach(function (id) { $(id).value = '0'; });
+      state.purpose = CFG.purposes[0] || ''; drawPurpose();
+      btn.textContent = '기록하기'; summary();
+      toast('기록되었습니다');
+      render(st); show('status');
+    }).catch(function (e) {
+      btn.textContent = '기록하기'; summary();
+      toast((e && e.message ? e.message : '기록하지 못했습니다') + ' 다시 시도해 주세요.', true);
+    });
+  });
+
+  // ---------- 탭 ----------
+  function show(tab) {
+    ['form', 'status', 'qr', 'admin'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== tab); });
+    $('wrap').classList.toggle('wide', tab === 'admin');
+    document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+    $('bar').classList.toggle('hide', tab !== 'form');
+    if (tab === 'status') refresh();
+    window.scrollTo(0, 0);
+  }
+  document.querySelectorAll('#tabs button').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-tab')); });
+  });
+
+  // ---------- 이용 현황 ----------
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmt(n) { return Number(n || 0).toLocaleString('ko-KR'); }
+  function bars(list) {
+    if (!list.length) return '<div class="empty">이번 달 기록이 없습니다</div>';
+    var max = list[0].qty || 1;
+    return list.map(function (x) {
+      return '<div class="row"><span class="nm">' + esc(x.name) + '</span><span class="tr"><i style="width:' + Math.max(3, Math.round(x.qty / max * 100)) + '%"></i></span><span class="q">' + fmt(x.qty) + '</span></div>';
+    }).join('');
+  }
+  function render(st) {
+    $('kToday').textContent = fmt(st.sum.today);
+    $('kMonth').textContent = fmt(st.sum.month);
+    $('kTotal').textContent = fmt(st.sum.total);
+    var sk = st.stock || { s12: 0, s16: 0 };
+    [['kS12', sk.s12], ['kS16', sk.s16], ['kSAll', sk.s12 + sk.s16]].forEach(function (x) {
+      $(x[0]).textContent = fmt(x[1]); $(x[0]).parentNode.classList.toggle('low', x[1] <= 0);
+    });
+    var tot = { ret: 0, del: 0, col: 0 };
+    st.places.forEach(function (p) { tot.ret += p.ret || 0; tot.del += p.del || 0; tot.col += p.col || 0; });
+    $('kRet').textContent = fmt(tot.ret); $('kDel').textContent = fmt(tot.del); $('kCol').textContent = fmt(tot.col);
+    $('sDepts').innerHTML = bars(st.depts);
+    $('sPurposes').innerHTML = bars(st.purposes);
+    $('asOf').textContent = st.asOf + ' 기준';
+  }
+  function refresh() {
+    api.status().then(render).catch(function () { toast('현황을 불러오지 못했습니다.', true); });
+  }
+
+  // ---------- QR 인쇄 ----------
+  if (BOOT.page === 'qr') {
+    $('qrTabBtn').classList.remove('hide');
+    CFG.places.forEach(function (p) {
+      var url = CFG.places.length === 1 ? BOOT.url : BOOT.url + '?loc=' + encodeURIComponent(p);
+      var box = document.createElement('div'); box.className = 'card qrbox';
+      box.innerHTML = '<h3>' + esc(p) + '</h3><p style="margin:0 0 10px">다회용컵 사용 기록 · 휴대폰 카메라로 찍어 주세요</p><div class="code"></div><div class="url">' + esc(url) + '</div>';
+      $('qrList').appendChild(box);
+      if (window.QRCode) new QRCode(box.querySelector('.code'), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+      else box.querySelector('.code').textContent = 'QR을 만들지 못했습니다. 인터넷 연결을 확인해 주세요.';
+    });
+    show('qr');
+  }
+
+  // ---------- 관리자 ----------
+  if (BOOT.page === 'admin') (function () {
+    $('admTabBtn').classList.remove('hide');
+    $('placeBadge').textContent = '관리자'; $('placeBadge').classList.remove('hide');
+    if (CFG.places.length > 1) $('admPlaceCard').classList.remove('hide');
+    var token = '';
+    try { token = sessionStorage.getItem('cupAdm') || ''; } catch (e) {}
+    var gs = rpc;
+    var adm = LIVE ? {
+      state: function () { return gs('adminState'); },
+      setPw: function (p) { return gs('adminSetPassword', p); },
+      login: function (p) { return gs('adminLogin', p); },
+      get: function () { return gs('adminGet', token); },
+      save: function (c) { return gs('adminSaveConfig', token, c); },
+      del: function (row, at) { return gs('adminDeleteRecord', token, row, at); },
+      chPw: function (o, n) { return gs('adminChangePassword', token, o, n); }
+    } : (function () {   // 시험용: 비밀번호 없이 이 기기 자료만 보여 줌
+      var KEY = 'cupLedgerDemo';
+      function rows() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      function get() {
+        var rs = rows();
+        return Promise.resolve({ config: CFG, base: { s12: 0, s16: 0 }, total: rs.length, url: BOOT.url, records: rs.map(function (r, i) {
+          var d = new Date(r.at);
+          return { row: i, at: String(r.at), time: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
+            place: r.place, type: r.type === '업체' ? '업체 수거·납품' : '직원 사용', dept: r.dept, purpose: r.purpose, name: r.name || '',
+            use12: r.use12, use16: r.use16, ret12: r.ret12 || 0, ret16: r.ret16 || 0, col12: r.col12, col16: r.col16, del12: r.del12, del16: r.del16 };
+        }).reverse() });
+      }
+      return {
+        state: function () { return Promise.resolve({ hasPassword: true }); },
+        setPw: function () { return Promise.resolve('demo'); },
+        login: function () { return Promise.resolve('demo'); },
+        get: get,
+        save: function (c) {
+          var map = {}, order = [];
+          c.depts.forEach(function (d) { if (!map[d.group]) { map[d.group] = []; order.push(d.group); } map[d.group].push(d.name); });
+          CFG = { places: c.places, purposes: c.purposes, depts: c.depts.map(function (d) { return d.name; }),
+            groups: order.map(function (g) { return { name: g, depts: map[g] }; }) };
+          return Promise.resolve(CFG);
+        },
+        del: function (row) { var rs = rows(); rs.splice(row, 1); localStorage.setItem(KEY, JSON.stringify(rs)); return get(); },
+        chPw: function () { return Promise.resolve(true); }
+      };
+    })();
+
+    function fail(e) {
+      var m = e && e.message ? e.message : '처리하지 못했습니다.';
+      if (m.indexOf('로그인이 필요') >= 0) { token = ''; try { sessionStorage.removeItem('cupAdm'); } catch (x) {} askLogin(true); }
+      toast(m, true);
+    }
+    var setup = false;
+    function askLogin(has) {
+      setup = !has;
+      $('admBody').classList.add('hide'); $('admLogin').classList.remove('hide');
+      $('admLoginTitle').textContent = has ? '관리자 로그인' : '관리자 비밀번호 정하기';
+      $('admLoginMsg').textContent = has ? '관리자 비밀번호를 입력해 주세요.' : '처음 여셨습니다. 앞으로 쓸 관리자 비밀번호를 정해 주세요. (6자 이상)';
+      $('admPw2').classList.toggle('hide', has);
+      $('admLoginBtn').textContent = has ? '로그인' : '비밀번호 정하고 시작';
+      $('admPw').value = ''; $('admPw2').value = '';
+    }
+    function entered(t) {
+      token = t; try { sessionStorage.setItem('cupAdm', t); } catch (e) {}
+      $('admPw').value = ''; $('admPw2').value = '';
+      load();
+    }
+    $('admLoginBtn').addEventListener('click', function () {
+      var p = $('admPw').value;
+      if (setup) {
+        if (p.length < 6) return toast('비밀번호는 6자 이상으로 정해 주세요.', true);
+        if (p !== $('admPw2').value) return toast('두 비밀번호가 서로 다릅니다.', true);
+        adm.setPw(p).then(entered).catch(fail);
+      } else {
+        if (!p) return;
+        adm.login(p).then(entered).catch(fail);
+      }
+    });
+    $('admPw').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !setup) $('admLoginBtn').click(); });
+
+    // 목록 편집 칸
+    var GNAMES = ['본관', '별관', '의회', '기타'];
+    function row(box, value, group) {
+      var d = document.createElement('div'); d.className = 'erow';
+      var i = document.createElement('input'); i.type = 'text'; i.maxLength = 30; i.value = value || ''; d.appendChild(i);
+      if (group !== undefined) {
+        var s = document.createElement('select');
+        var names = GNAMES.indexOf(group) < 0 && group ? GNAMES.concat([group]) : GNAMES;
+        names.forEach(function (g) { var o = document.createElement('option'); o.value = g; o.textContent = g; if (g === group) o.selected = true; s.appendChild(o); });
+        d.appendChild(s);
+      }
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '×'; x.title = '삭제';
+      x.addEventListener('click', function () { d.remove(); });
+      d.appendChild(x); box.appendChild(d);
+      return i;
+    }
+    function values(box) {
+      return [].map.call(box.querySelectorAll('.erow'), function (d) {
+        var s = d.querySelector('select');
+        return { name: d.querySelector('input').value.trim(), group: s ? s.value : '' };
+      }).filter(function (v) { return v.name; });
+    }
+    function drawConfig(c) {
+      $('edPlaces').innerHTML = ''; $('edPurposes').innerHTML = ''; $('edDepts').innerHTML = '';
+      c.places.forEach(function (p) { row($('edPlaces'), p); });
+      c.purposes.forEach(function (p) { row($('edPurposes'), p); });
+      (c.groups || []).forEach(function (g) { g.depts.forEach(function (d) { row($('edDepts'), d, g.name); }); });
+    }
+    $('addPlace').addEventListener('click', function () { row($('edPlaces'), '').focus(); });
+    $('addPurpose').addEventListener('click', function () { row($('edPurposes'), '').focus(); });
+    $('addDept').addEventListener('click', function () { row($('edDepts'), '', '본관').focus(); });
+    $('admSave').addEventListener('click', function () {
+      var c = { places: values($('edPlaces')).map(function (v) { return v.name; }),
+        purposes: values($('edPurposes')).map(function (v) { return v.name; }), depts: values($('edDepts')),
+        base: { s12: parseInt($('base12').value, 10) || 0, s16: parseInt($('base16').value, 10) || 0 } };
+      if (!c.places.length || !c.purposes.length || !c.depts.length) return toast('장소·용도·부서는 각각 하나 이상 있어야 합니다.', true);
+      var b = $('admSave'); b.disabled = true;
+      adm.save(c).then(function (cfg) { b.disabled = false; drawConfig(cfg); toast('설정을 저장했습니다'); })
+        .catch(function (e) { b.disabled = false; fail(e); });
+    });
+
+    function drawRecords(data) {
+      $('admCount').textContent = '(전체 ' + fmt(data.total) + '건' + (data.total > data.records.length ? ', 최근 ' + data.records.length + '건 표시' : '') + ' · 이름 포함)';
+      if (!data.records.length) { $('admRecords').innerHTML = '<div class="empty">아직 기록이 없습니다</div>'; return; }
+      $('admRecords').innerHTML = '<table><tr><th>시각</th><th>장소</th><th>부서 · 용도</th><th>이름</th><th class="n">수량</th><th></th></tr>' +
+        data.records.map(function (r, i) {
+          var staff = r.type === '직원 사용';
+          var who = staff ? esc(r.dept) + ' <span class="muted">' + esc(r.purpose) + '</span>' : '<span class="tag v">업체</span>';
+          var qty = staff ? '12oz ' + fmt(r.use12) + ' · 16oz ' + fmt(r.use16) + (r.ret12 + r.ret16 ? '<br>반납 12oz ' + fmt(r.ret12) + ' · 16oz ' + fmt(r.ret16) : '') : '수거 ' + fmt(r.col12 + r.col16) + ' · 납품 ' + fmt(r.del12 + r.del16);
+          return '<tr><td class="muted" style="white-space:nowrap">' + esc(r.time) + '</td><td>' + esc(r.place) + '</td><td>' + who + '</td><td>' + esc(r.name) +
+            '</td><td class="n">' + qty + '</td><td class="n"><button type="button" class="btn del" data-i="' + i + '">삭제</button></td></tr>';
+        }).join('') + '</table>';
+      [].forEach.call($('admRecords').querySelectorAll('button[data-i]'), function (b) {
+        b.addEventListener('click', function () {
+          var r = data.records[+b.getAttribute('data-i')];
+          if (!confirm(r.time + ' ' + r.place + ' ' + (r.dept || '업체') + ' 기록을 지울까요? 되돌릴 수 없습니다.')) return;
+          b.disabled = true;
+          adm.del(r.row, r.at).then(function (d) { drawRecords(d); toast('기록을 지웠습니다'); }).catch(function (e) { b.disabled = false; fail(e); });
+        });
+      });
+    }
+    function load() {
+      adm.get().then(function (data) {
+        $('admLogin').classList.add('hide'); $('admBody').classList.remove('hide');
+        drawConfig(data.config); drawRecords(data);
+        if (data.base) { $('base12').value = data.base.s12; $('base16').value = data.base.s16; }
+      }).catch(fail);
+    }
+    $('admReload').addEventListener('click', load);
+    $('admPwBtn').addEventListener('click', function () {
+      var o = $('admOld').value, n = $('admNew').value;
+      if (n.length < 6) return toast('새 비밀번호는 6자 이상으로 정해 주세요.', true);
+      adm.chPw(o, n).then(function () { $('admOld').value = ''; $('admNew').value = ''; toast('비밀번호를 바꿨습니다'); }).catch(fail);
+    });
+    $('admLogout').addEventListener('click', function () { token = ''; try { sessionStorage.removeItem('cupAdm'); } catch (e) {} askLogin(true); });
+
+    show('admin');
+    if (token) load();
+    else adm.state().then(function (s) { askLogin(s.hasPassword); }).catch(fail);
+  })();
+  }   // main 끝
+})();
+</script>
+</body>
+</html>
