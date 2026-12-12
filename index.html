@@ -288,12 +288,18 @@
   }
 
   if (REMOTE) {
-    rpc('getConfig').then(function (cfg) {
-      main({ loc: QS.get('loc') || '', page: QS.get('page') || '', url: location.origin + location.pathname, config: cfg });
-    }).catch(function () {
-      document.body.insertAdjacentHTML('afterbegin', '<p style="margin:24px;padding:16px;border-radius:12px;background:#fdeeea;color:#c8361c;font-weight:700">서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 새로 고침 해 주세요.</p>');
-    });
-  } else main(null);
+    // 설정을 휴대폰에 기억해 두고 바로 화면을 띄움(서버 응답을 기다리지 않음). 바뀐 설정은 다음 접속부터 반영.
+    var boot = function (cfg) { main({ loc: QS.get('loc') || '', page: QS.get('page') || '', url: location.origin + location.pathname, config: cfg }); };
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem('cupCfg')); } catch (e) {}
+    var fresh = rpc('getConfig').then(function (cfg) { try { localStorage.setItem('cupCfg', JSON.stringify(cfg)); } catch (e) {} return cfg; });
+    if (saved && saved.depts && saved.purposes && QS.get('page') !== 'admin') { boot(saved); fresh.catch(function () {}); }
+    else {
+      document.body.insertAdjacentHTML('afterbegin', '<p id="loadMsg" style="margin:24px;padding:16px;border-radius:12px;background:#e9f0fa;color:#1b3f7a;font-weight:700;text-align:center">불러오는 중입니다…</p>');
+      fresh.then(function (cfg) { var m = $('loadMsg'); if (m) m.parentNode.removeChild(m); boot(cfg); }).catch(function () {
+        var m = $('loadMsg'); if (m) { m.style.background = '#fdeeea'; m.style.color = '#c8361c'; m.textContent = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 새로 고침 해 주세요.'; }
+      });
+    }  } else main(null);
 
   function main(PRE) {
   // ---------- 시작 정보 ----------
