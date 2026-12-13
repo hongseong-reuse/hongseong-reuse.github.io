@@ -195,8 +195,15 @@
       <div class="kpi"><b id="kDel">-</b><span>납품 누계</span></div>
       <div class="kpi"><b id="kCol">-</b><span>수거 누계</span></div>
     </div>
-    <div class="card"><h2>이번 달 부서별 사용량</h2><div id="sDepts"></div></div>
+    <div class="card">
+      <h2>부서별 이용·반납 현황 <span class="muted" id="sStatMonth"></span>
+        <span style="float:right"><button type="button" class="btn del" id="sStatM">이번 달</button><button type="button" class="btn del" id="sStatT">누적</button></span></h2>
+      <div class="scroll" id="sStats" style="clear:both"></div>
+      <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량. 줄을 누르면 12oz·16oz별로 볼 수 있습니다.</p>
+    </div>
+    <div class="card"><h2>월별 사용량</h2><div class="scroll" id="sMonths"></div></div>
     <div class="card"><h2>이번 달 용도별 사용량</h2><div id="sPurposes"></div></div>
+    <button type="button" class="btn" id="sExcel" style="width:100%;margin-bottom:10px">엑셀로 내려받기</button>
     <p class="muted" id="asOf" style="text-align:center"></p>
   </section>
 
@@ -220,8 +227,9 @@
         <h2>부서별 이용·반납 현황 <span class="muted" id="admStatMonth"></span>
           <span style="float:right"><button type="button" class="btn del" id="admStatM">이번 달</button><button type="button" class="btn del" id="admStatT">누적</button></span></h2>
         <div class="scroll" id="admStats" style="clear:both"></div>
-        <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량. 부서 이름을 누르면 12oz·16oz별로 볼 수 있습니다.</p>
+        <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량. 줄을 누르면 12oz·16oz별로 볼 수 있습니다.</p>
       </div>
+      <div class="card"><h2>월별 사용량</h2><div class="scroll" id="admMonths"></div></div>
       <div class="cols">
         <div class="card">
           <h2>부서와 분류 <span class="muted">(건물)</span></h2>
@@ -249,7 +257,7 @@
         </div>
       </div>
       <div class="card">
-        <h2>기록 <span class="muted" id="admCount"></span> <button type="button" class="btn del" id="admReload" style="color:var(--g)">새로 고침</button></h2>
+        <h2>기록 <span class="muted" id="admCount"></span> <button type="button" class="btn del" id="admReload" style="color:var(--g)">새로 고침</button> <button type="button" class="btn del" id="admExcel" style="color:var(--g)">엑셀로 내려받기</button></h2>
         <div class="scroll" id="admRecords"></div>
       </div>
       <div class="card" style="max-width:420px">
@@ -363,7 +371,7 @@
           if (use > 0) { depts[r.dept] = (depts[r.dept] || 0) + use; purposes[r.purpose] = (purposes[r.purpose] || 0) + use; } }
       });
       function list(o) { return Object.keys(o).map(function (k) { return { name: k, qty: o[k] }; }).sort(function (a, b) { return b.qty - a.qty; }); }
-      return { asOf: today + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' (시험용: 이 기기에만 저장)', month: month, sum: sum, stock: stock,
+      return { stats: mockStats(rows), asOf: today + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' (시험용: 이 기기에만 저장)', month: month, sum: sum, stock: stock,
         places: Object.keys(places).map(function (k) { return places[k]; }), depts: list(depts).slice(0, 12), purposes: list(purposes),
         recent: rows.slice(-40).reverse().map(function (r) { var d = new Date(r.at);
           return { time: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()), place: r.place,
@@ -589,10 +597,144 @@
     var tot = { ret: 0, del: 0, col: 0 };
     st.places.forEach(function (p) { tot.ret += p.ret || 0; tot.del += p.del || 0; tot.col += p.col || 0; });
     $('kRet').textContent = fmt(tot.ret); $('kDel').textContent = fmt(tot.del); $('kCol').textContent = fmt(tot.col);
-    $('sDepts').innerHTML = bars(st.depts);
+    if (st.stats) { LAST_STATS = st.stats; drawS(st.stats); }
     $('sPurposes').innerHTML = bars(st.purposes);
     $('asOf').textContent = st.asOf + ' 기준';
   }
+  // ---------- 부서별·월별 집계 표 (현황·관리자 공용) ----------
+  function mockStats(rows) {   // 시험용 자료로 서버와 같은 모양의 집계를 만듦
+    var now = new Date(), map = {}, order = [], months = {};
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    rows.forEach(function (r) {
+      if (r.type === '업체') return;
+      var v = [r.use12 || 0, r.use16 || 0, r.ret12 || 0, r.ret16 || 0];
+      if (v[0] + v[1] + v[2] + v[3] <= 0) return;
+      var t = new Date(r.at), ym = t.getFullYear() + '-' + p2(t.getMonth() + 1), k = r.dept || '(부서 없음)';
+      months[ym] = 1;
+      var d = map[k]; if (!d) { d = map[k] = { name: k, mon: {} }; order.push(k); }
+      var m = d.mon[ym] || (d.mon[ym] = [0, 0, 0, 0]);
+      for (var i = 0; i < 4; i++) m[i] += v[i];
+    });
+    return { month: now.getFullYear() + '-' + p2(now.getMonth() + 1), months: Object.keys(months).sort(), depts: order.map(function (k) { return map[k]; }) };
+  }
+  function add4(a, b) { for (var i = 0; i < 4; i++) a[i] += b[i]; return a; }
+  function ymText(ym) { return ym.slice(0, 4) + '년 ' + (+ym.slice(5)) + '월'; }
+  function deptRows(st, key) {   // key: 'm' 이번 달, 't' 누적
+    return st.depts.map(function (d) {
+      var v = [0, 0, 0, 0];
+      Object.keys(d.mon).forEach(function (ym) { if (key === 't' || ym === st.month) add4(v, d.mon[ym]); });
+      return { name: d.name, v: v };
+    }).filter(function (d) { return d.v[0] + d.v[1] + d.v[2] + d.v[3] > 0; })
+      .sort(function (a, b) { return (b.v[0] + b.v[1]) - (a.v[0] + a.v[1]); });
+  }
+  function monthRows(st) {   // 최근 달이 위로
+    return st.months.slice().reverse().map(function (ym) {
+      var v = [0, 0, 0, 0];
+      st.depts.forEach(function (d) { if (d.mon[ym]) add4(v, d.mon[ym]); });
+      return { name: ymText(ym), ym: ym, v: v };
+    });
+  }
+  function statTable(box, first, list, open, empty, redraw) {
+    if (!list.length) { box.innerHTML = '<div class="empty">' + empty + '</div>'; return; }
+    var sum = [0, 0, 0, 0];
+    function cells(v, bold) {
+      var use = v[0] + v[1], ret = v[2] + v[3], out = use - ret, b = bold ? ' style="font-weight:800"' : '';
+      return '<td class="n"' + b + '>' + fmt(use) + '</td><td class="n"' + b + '>' + fmt(ret) + '</td><td class="n" style="font-weight:800;color:' + (out > 0 ? 'var(--warn)' : 'var(--sub)') + '">' + fmt(out) + '</td>';
+    }
+    function sub(label, u, r) {
+      return '<tr><td class="muted" style="padding-left:16px">' + label + '</td><td class="n muted">' + fmt(u) + '</td><td class="n muted">' + fmt(r) + '</td><td class="n muted">' + fmt(u - r) + '</td></tr>';
+    }
+    box.innerHTML = '<table style="min-width:0"><tr><th>' + first + '</th><th class="n">사용</th><th class="n">반납</th><th class="n">미반납</th></tr>' +
+      list.map(function (d, i) {
+        add4(sum, d.v);
+        return '<tr data-s="' + i + '" style="cursor:pointer"><td>' + esc(d.name) + '</td>' + cells(d.v) + '</tr>' +
+          (open[d.name] ? sub('12oz', d.v[0], d.v[2]) + sub('16oz', d.v[1], d.v[3]) : '');
+      }).join('') +
+      '<tr><td style="font-weight:800">합계</td>' + cells(sum, true) + '</tr>' + sub('12oz', sum[0], sum[2]) + sub('16oz', sum[1], sum[3]) + '</table>';
+    [].forEach.call(box.querySelectorAll('tr[data-s]'), function (tr) {
+      tr.addEventListener('click', function () { var n = list[+tr.getAttribute('data-s')].name; open[n] = !open[n]; redraw(); });
+    });
+  }
+  function statsCard(ids) {
+    var ST = null, key = 'm', open = {}, openM = {};
+    function draw(st) {
+      if (st) ST = st;
+      if (!ST) return;
+      $(ids.label).textContent = key === 'm' ? '(' + ymText(ST.month) + ')' : '(처음부터 지금까지)';
+      $(ids.m).style.color = key === 'm' ? 'var(--g)' : 'var(--sub)';
+      $(ids.t).style.color = key === 't' ? 'var(--g)' : 'var(--sub)';
+      statTable($(ids.box), '부서', deptRows(ST, key), open, key === 'm' ? '이번 달 기록이 없습니다' : '아직 기록이 없습니다', function () { draw(); });
+      statTable($(ids.months), '월', monthRows(ST), openM, '아직 기록이 없습니다', function () { draw(); });
+    }
+    $(ids.m).addEventListener('click', function () { key = 'm'; draw(); });
+    $(ids.t).addEventListener('click', function () { key = 't'; draw(); });
+    return draw;
+  }
+  var LAST_STATS = null;
+  var drawS = statsCard({ label: 'sStatMonth', m: 'sStatM', t: 'sStatT', box: 'sStats', months: 'sMonths' });
+
+  // ---------- 엑셀로 내려받기 ----------
+  function loadXlsx() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      s.onload = function () { ok(); }; s.onerror = function () { no(new Error('xlsx')); };
+      document.head.appendChild(s);
+    });
+  }
+  function exportExcel(st, records) {   // records: 관리자만(이름 포함 전체 기록)
+    var HEAD = ['사용 12oz', '사용 16oz', '사용 계', '반납 12oz', '반납 16oz', '반납 계', '미반납'];
+    function line(name, v) { return [name, v[0], v[1], v[0] + v[1], v[2], v[3], v[2] + v[3], v[0] + v[1] - v[2] - v[3]]; }
+    function sheet(first, list) {
+      var sum = [0, 0, 0, 0], out = [[first].concat(HEAD)];
+      list.forEach(function (d) { add4(sum, d.v); out.push(line(d.name, d.v)); });
+      out.push(line('합계', sum));
+      return out;
+    }
+    var months = st.months, cross = [['부서'].concat(months.map(ymText), ['합계'])], colSum = months.map(function () { return 0; }), all = 0;
+    deptRows(st, 't').forEach(function (d0) {
+      var d = st.depts.filter(function (x) { return x.name === d0.name; })[0], tot = 0;
+      var r = [d.name].concat(months.map(function (ym, i) { var u = d.mon[ym] ? d.mon[ym][0] + d.mon[ym][1] : 0; colSum[i] += u; tot += u; return u; }));
+      r.push(tot); all += tot; cross.push(r);
+    });
+    cross.push(['합계'].concat(colSum, [all]));
+    var sheets = [
+      ['부서별(' + ymText(st.month) + ')', sheet('부서', deptRows(st, 'm'))],
+      ['부서별(누적)', sheet('부서', deptRows(st, 't'))],
+      ['월별 사용량', sheet('월', monthRows(st).reverse())],
+      ['부서별 월별 사용량', cross]
+    ];
+    if (records) sheets.push(['기록', [['일시', '장소', '구분', '부서', '용도', '이름', '사용 12oz', '사용 16oz', '반납 12oz', '반납 16oz', '수거 12oz', '수거 16oz', '납품 12oz', '납품 16oz', '비고']].concat(records)]);
+    var now = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+    var fname = '다회용컵 관리대장_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
+    function save(blob, name) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    }
+    return loadXlsx().then(function () {
+      var wb = XLSX.utils.book_new();
+      sheets.forEach(function (s) {
+        var ws = XLSX.utils.aoa_to_sheet(s[1]);
+        ws['!cols'] = s[1][0].map(function (h, i) { return { wch: i === 0 ? 20 : Math.max(10, String(h).length * 2 + 2) }; });
+        XLSX.utils.book_append_sheet(wb, ws, s[0].slice(0, 31));
+      });
+      var buf = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+      save(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname + '.xlsx');
+      toast('엑셀 파일을 내려받았습니다');
+    }, function () {   // 엑셀 도구를 불러오지 못하면 CSV(엑셀에서 열림)로 대신 저장
+      function q(v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+      var csv = sheets.map(function (s) { return '[' + s[0] + ']\n' + s[1].map(function (r) { return r.map(q).join(','); }).join('\n'); }).join('\n\n');
+      save(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), fname + '.csv');
+      toast('CSV 파일로 내려받았습니다 (엑셀에서 열 수 있습니다)');
+    });
+  }
+  $('sExcel').addEventListener('click', function () {
+    if (!LAST_STATS) return toast('현황을 아직 불러오지 못했습니다.', true);
+    var b = $('sExcel'); b.disabled = true;
+    exportExcel(LAST_STATS, null).then(function () { b.disabled = false; }, function () { b.disabled = false; toast('파일을 만들지 못했습니다.', true); });
+  });
+
   function refresh() {
     api.status().then(render).catch(function () { toast('현황을 불러오지 못했습니다.', true); });
   }
@@ -626,6 +768,7 @@
       get: function () { return gs('adminGet', token); },
       save: function (c) { return gs('adminSaveConfig', token, c); },
       del: function (row, at) { return gs('adminDeleteRecord', token, row, at); },
+      exp: function () { return gs('adminExport', token); },
       chPw: function (o, n) { return gs('adminChangePassword', token, o, n); }
     } : (function () {   // 시험용: 비밀번호 없이 이 기기 자료만 보여 줌
       var KEY = 'cupLedgerDemo';
@@ -633,17 +776,7 @@
       function pad(n) { return (n < 10 ? '0' : '') + n; }
       function get() {
         var rs = rows();
-        var now = new Date(), sm = {}, so = [];
-        rs.forEach(function (r) {
-          if (r.type === '업체') return;
-          var v = [r.use12 || 0, r.use16 || 0, r.ret12 || 0, r.ret16 || 0];
-          if (v[0] + v[1] + v[2] + v[3] <= 0) return;
-          var k = r.dept || '(부서 없음)', d = sm[k], t = new Date(r.at);
-          if (!d) { d = sm[k] = { name: k, m: [0, 0, 0, 0], t: [0, 0, 0, 0] }; so.push(k); }
-          var inM = t.getFullYear() === now.getFullYear() && t.getMonth() === now.getMonth();
-          for (var i = 0; i < 4; i++) { d.t[i] += v[i]; if (inM) d.m[i] += v[i]; }
-        });
-        var stats = { month: now.getFullYear() + '-' + pad(now.getMonth() + 1), depts: so.map(function (k) { return sm[k]; }) };
+        var stats = mockStats(rs);
         return Promise.resolve({ config: CFG, base: { s12: 0, s16: 0 }, stats: stats, total: rs.length, url: BOOT.url, records: rs.map(function (r, i) {
           var d = new Date(r.at);
           return { row: i, at: String(r.at), time: pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
@@ -664,6 +797,9 @@
           return Promise.resolve(CFG);
         },
         del: function (row) { var rs = rows(); rs.splice(row, 1); localStorage.setItem(KEY, JSON.stringify(rs)); return get(); },
+        exp: function () { var rs = rows(); return Promise.resolve({ stats: mockStats(rs), rows: rs.map(function (r) { var d = new Date(r.at);
+          return [d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()), r.place, r.type === '업체' ? '업체 수거·납품' : '직원 사용', r.dept || '', r.purpose || '', r.name || '',
+            r.use12 || 0, r.use16 || 0, r.ret12 || 0, r.ret16 || 0, r.col12 || 0, r.col16 || 0, r.del12 || 0, r.del16 || 0, '']; }) }); },
         chPw: function () { return Promise.resolve(true); }
       };
     })();
@@ -743,40 +879,13 @@
         .catch(function (e) { b.disabled = false; fail(e); });
     });
 
-    // 부서별 이용·반납 현황
-    var STATS = null, statKey = 'm', statOpen = {};
-    function drawStats(st) {
-      if (st) STATS = st;
-      if (!STATS) return;
-      $('admStatMonth').textContent = statKey === 'm' ? '(' + STATS.month.replace('-', '년 ') + '월)' : '(처음부터 지금까지)';
-      $('admStatM').style.color = statKey === 'm' ? 'var(--g)' : 'var(--sub)';
-      $('admStatT').style.color = statKey === 't' ? 'var(--g)' : 'var(--sub)';
-      var list = STATS.depts.map(function (d) { return { name: d.name, v: d[statKey] }; })
-        .filter(function (d) { return d.v[0] + d.v[1] + d.v[2] + d.v[3] > 0; })
-        .sort(function (a, b) { return (b.v[0] + b.v[1]) - (a.v[0] + a.v[1]); });
-      if (!list.length) { $('admStats').innerHTML = '<div class="empty">' + (statKey === 'm' ? '이번 달 기록이 없습니다' : '아직 기록이 없습니다') + '</div>'; return; }
-      var sum = [0, 0, 0, 0];
-      function cells(v, bold) {
-        var use = v[0] + v[1], ret = v[2] + v[3], out = use - ret, b = bold ? ' style="font-weight:800"' : '';
-        return '<td class="n"' + b + '>' + fmt(use) + '</td><td class="n"' + b + '>' + fmt(ret) + '</td><td class="n" style="font-weight:800;color:' + (out > 0 ? 'var(--warn)' : 'var(--sub)') + '">' + fmt(out) + '</td>';
-      }
-      function sub(label, u, r) {
-        return '<tr><td class="muted" style="padding-left:16px">' + label + '</td><td class="n muted">' + fmt(u) + '</td><td class="n muted">' + fmt(r) + '</td><td class="n muted">' + fmt(u - r) + '</td></tr>';
-      }
-      $('admStats').innerHTML = '<table style="min-width:0"><tr><th>부서</th><th class="n">사용</th><th class="n">반납</th><th class="n">미반납</th></tr>' +
-        list.map(function (d, i) {
-          for (var k = 0; k < 4; k++) sum[k] += d.v[k];
-          return '<tr data-s="' + i + '" style="cursor:pointer"><td>' + esc(d.name) + '</td>' + cells(d.v) + '</tr>' +
-            (statOpen[d.name] ? sub('12oz', d.v[0], d.v[2]) + sub('16oz', d.v[1], d.v[3]) : '');
-        }).join('') +
-        '<tr><td style="font-weight:800">합계</td>' + cells(sum, true) + '</tr>' + sub('12oz', sum[0], sum[2]) + sub('16oz', sum[1], sum[3]) + '</table>';
-      [].forEach.call($('admStats').querySelectorAll('tr[data-s]'), function (tr) {
-        tr.addEventListener('click', function () { var n = list[+tr.getAttribute('data-s')].name; statOpen[n] = !statOpen[n]; drawStats(); });
-      });
-    }
-    $('admStatM').addEventListener('click', function () { statKey = 'm'; drawStats(); });
-    $('admStatT').addEventListener('click', function () { statKey = 't'; drawStats(); });
-
+    // 부서별 이용·반납 현황 · 월별 사용량
+    var drawStats = statsCard({ label: 'admStatMonth', m: 'admStatM', t: 'admStatT', box: 'admStats', months: 'admMonths' });
+    $('admExcel').addEventListener('click', function () {
+      var b = $('admExcel'); b.disabled = true;
+      adm.exp().then(function (d) { return exportExcel(d.stats, d.rows); })
+        .then(function () { b.disabled = false; }).catch(function (e) { b.disabled = false; fail(e); });
+    });
     function drawRecords(data) {
       drawStats(data.stats);
       $('admCount').textContent = '(전체 ' + fmt(data.total) + '건' + (data.total > data.records.length ? ', 최근 ' + data.records.length + '건 표시' : '') + ' · 이름 포함)';
