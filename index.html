@@ -59,12 +59,10 @@
   input[type=text] { width:100%; border:1.5px solid var(--line); border-radius:12px; padding:12px; font-size:17px; font-family:inherit; background:#fff; color:var(--ink); }
   input[type=text]:focus { outline:none; border-color:var(--g); }
   .qty { display:flex; align-items:center; gap:6px; margin-top:8px; }
-  .qty label { width:46px; flex:none; font-weight:700; font-size:15px; }
-  .qty label small { display:block; font-weight:500; color:var(--sub); font-size:12px; }
-  .qty button { width:44px; height:46px; padding:0; border-radius:12px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:800; color:var(--g); font-family:inherit; flex:none; touch-action:manipulation; }
+  .qty button { width:52px; height:50px; padding:0; border-radius:12px; border:1.5px solid var(--line); background:#fff; font-size:15px; font-weight:800; color:var(--g); font-family:inherit; flex:none; touch-action:manipulation; }
   .qty button.minus { font-size:22px; color:var(--sub); }
-  .qty input[type=text] { flex:1; min-width:0; text-align:center; font-size:20px; font-weight:800; padding:8px 0; }
-  @media (max-width:350px) { .qty { gap:4px; } .qty button { width:38px; } }
+  .qty input[type=text] { flex:1; min-width:0; text-align:center; font-size:22px; font-weight:800; padding:8px 0; }
+  @media (max-width:350px) { .qty { gap:4px; } .qty button { width:46px; } }
   .hide { display:none !important; }
   .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(244,247,245,.96); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .bar .in { max-width:520px; margin:0 auto; }
@@ -150,26 +148,22 @@
       </div>
       <div class="card" id="qtyCard">
         <h2>가져가는 수량</h2>
-        <div class="qty"><label>12oz<small>작은 컵</small></label><button type="button" class="minus" data-step="-1" data-for="use12" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="use12" value="0" maxlength="4"><button type="button" data-step="1" data-for="use12">+1</button><button type="button" data-step="5" data-for="use12">+5</button><button type="button" data-step="10" data-for="use12">+10</button></div>
-        <div class="qty"><label>16oz<small>큰 컵</small></label><button type="button" class="minus" data-step="-1" data-for="use16" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="use16" value="0" maxlength="4"><button type="button" data-step="1" data-for="use16">+1</button><button type="button" data-step="5" data-for="use16">+5</button><button type="button" data-step="10" data-for="use16">+10</button></div>
+        <div class="qty"><button type="button" class="minus" data-step="-1" data-for="use16" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="use16" aria-label="가져가는 수량" value="0" maxlength="4"><button type="button" data-step="1" data-for="use16">+1</button><button type="button" data-step="5" data-for="use16">+5</button><button type="button" data-step="10" data-for="use16">+10</button></div>
       </div>
       <div class="card">
         <h2>반납하는 수량 <span class="muted">(다 쓴 컵, 없으면 0)</span></h2>
-        <div class="qty"><label>12oz<small>작은 컵</small></label><button type="button" class="minus" data-step="-1" data-for="ret12" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="ret12" value="0" maxlength="4"><button type="button" data-step="1" data-for="ret12">+1</button><button type="button" data-step="5" data-for="ret12">+5</button><button type="button" data-step="10" data-for="ret12">+10</button></div>
-        <div class="qty"><label>16oz<small>큰 컵</small></label><button type="button" class="minus" data-step="-1" data-for="ret16" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="ret16" value="0" maxlength="4"><button type="button" data-step="1" data-for="ret16">+1</button><button type="button" data-step="5" data-for="ret16">+5</button><button type="button" data-step="10" data-for="ret16">+10</button></div>
+        <div class="qty"><button type="button" class="minus" data-step="-1" data-for="ret16" aria-label="1개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="ret16" aria-label="반납하는 수량" value="0" maxlength="4"><button type="button" data-step="1" data-for="ret16">+1</button><button type="button" data-step="5" data-for="ret16">+5</button><button type="button" data-step="10" data-for="ret16">+10</button></div>
       </div>
     </div>
 
     <div id="vendorPanel" class="hide">
       <div class="card">
         <h2>수거 (사용한 컵)</h2>
-        <div class="qty"><label>12oz</label><button type="button" class="minus" data-step="-10" data-for="col12" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="col12" value="0" maxlength="4"><button type="button" data-step="10" data-for="col12">+10</button><button type="button" data-step="50" data-for="col12">+50</button><button type="button" data-step="100" data-for="col12">+100</button></div>
-        <div class="qty"><label>16oz</label><button type="button" class="minus" data-step="-10" data-for="col16" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="col16" value="0" maxlength="4"><button type="button" data-step="10" data-for="col16">+10</button><button type="button" data-step="50" data-for="col16">+50</button><button type="button" data-step="100" data-for="col16">+100</button></div>
+        <div class="qty"><button type="button" class="minus" data-step="-10" data-for="col16" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="col16" aria-label="수거 수량" value="0" maxlength="4"><button type="button" data-step="10" data-for="col16">+10</button><button type="button" data-step="50" data-for="col16">+50</button><button type="button" data-step="100" data-for="col16">+100</button></div>
       </div>
       <div class="card">
         <h2>납품 (세척한 컵)</h2>
-        <div class="qty"><label>12oz</label><button type="button" class="minus" data-step="-10" data-for="del12" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="del12" value="0" maxlength="4"><button type="button" data-step="10" data-for="del12">+10</button><button type="button" data-step="50" data-for="del12">+50</button><button type="button" data-step="100" data-for="del12">+100</button></div>
-        <div class="qty"><label>16oz</label><button type="button" class="minus" data-step="-10" data-for="del16" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="del16" value="0" maxlength="4"><button type="button" data-step="10" data-for="del16">+10</button><button type="button" data-step="50" data-for="del16">+50</button><button type="button" data-step="100" data-for="del16">+100</button></div>
+        <div class="qty"><button type="button" class="minus" data-step="-10" data-for="del16" aria-label="10개 빼기">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" id="del16" aria-label="납품 수량" value="0" maxlength="4"><button type="button" data-step="10" data-for="del16">+10</button><button type="button" data-step="50" data-for="del16">+50</button><button type="button" data-step="100" data-for="del16">+100</button></div>
       </div>
       <div class="card">
         <h2>담당자 <span class="muted">(선택)</span></h2>
@@ -183,9 +177,7 @@
     <div class="card" style="padding-bottom:10px">
       <h2>지금 남은 컵 <span class="muted">(납품받은 수량 − 가져간 수량)</span></h2>
       <div class="kpis" style="margin-bottom:0">
-        <div class="kpi stock"><b id="kS12">-</b><span>12oz 작은 컵</span></div>
-        <div class="kpi stock"><b id="kS16">-</b><span>16oz 큰 컵</span></div>
-        <div class="kpi stock"><b id="kSAll">-</b><span>합계</span></div>
+        <div class="kpi stock"><b id="kSAll">-</b><span>개</span></div>
       </div>
     </div>
     <div class="kpis">
@@ -202,7 +194,7 @@
       <h2>부서별 이용·반납 현황 <span class="muted" id="sStatMonth"></span>
         <span style="float:right"><button type="button" class="btn del" id="sStatM">이번 달</button><button type="button" class="btn del" id="sStatT">누적</button></span></h2>
       <div class="scroll" id="sStats" style="clear:both"></div>
-      <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량. 줄을 누르면 12oz·16oz별로 볼 수 있습니다.</p>
+      <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량.</p>
     </div>
     <div class="card"><h2>월별 사용량</h2><div class="scroll" id="sMonths"></div></div>
     <div class="card"><h2>이번 달 용도별 사용량</h2><div id="sPurposes"></div></div>
@@ -230,7 +222,7 @@
         <h2>부서별 이용·반납 현황 <span class="muted" id="admStatMonth"></span>
           <span style="float:right"><button type="button" class="btn del" id="admStatM">이번 달</button><button type="button" class="btn del" id="admStatT">누적</button></span></h2>
         <div class="scroll" id="admStats" style="clear:both"></div>
-        <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량. 줄을 누르면 12oz·16oz별로 볼 수 있습니다.</p>
+        <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량.</p>
       </div>
       <div class="card"><h2>월별 사용량</h2><div class="scroll" id="admMonths"></div></div>
       <div class="cols">
@@ -252,8 +244,7 @@
           </div>
           <div class="card">
             <h2>기초 재고 <span class="muted">(대장을 쓰기 전부터 놓여 있던 깨끗한 컵 수)</span></h2>
-            <div class="erow"><span style="width:52px;font-weight:700">12oz</span><input type="text" inputmode="numeric" id="base12" maxlength="7" value="0"></div>
-            <div class="erow"><span style="width:52px;font-weight:700">16oz</span><input type="text" inputmode="numeric" id="base16" maxlength="7" value="0"></div>
+            <div class="erow"><input type="text" inputmode="numeric" id="baseAll" aria-label="기초 재고" maxlength="7" value="0"></div>
             <button type="button" class="btn pri" id="admSave" style="width:100%">설정 저장</button>
             <p class="muted" style="margin:8px 0 0">저장하면 입력 화면에 바로 반영됩니다.</p>
           </div>
@@ -352,6 +343,7 @@
   var CFG = BOOT.config;
   var GROUPS = (CFG.groups && CFG.groups.length) ? CFG.groups : [{ name: '전체', depts: CFG.depts }, { name: '기타', depts: [] }];
   var ETC = '직접 입력';
+  var NOSIZE = '크기 구분 없음';
 
   // ---------- 서버 연결 ----------
   var api = LIVE ? {
@@ -500,7 +492,8 @@
   if (saved.vendorName) $('vendorName').value = saved.vendorName;
 
   // 숫자 칸: 숫자만, 숫자 키패드
-  var NUMS = ['use12', 'use16', 'ret12', 'ret16', 'col12', 'col16', 'del12', 'del16'];
+  // 2026-12-23부터 컵 크기를 구분하지 않음. 수량은 서버의 16oz 칸에 넣고 비고에 표시해, 크기를 나눠 적던 지난 기록과 구별함.
+  var NUMS = ['use16', 'ret16', 'col16', 'del16'];
   function num(id) { var n = parseInt($(id).value, 10); return isNaN(n) || n < 0 ? 0 : Math.min(n, 5000); }
   NUMS.forEach(function (id) {
     var el = $(id);
@@ -535,18 +528,18 @@
     if (state.mode === '직원') {
       if (!dept()) return state.etc ? '부서명을 입력해 주세요' : (state.group ? '부서를 눌러 주세요' : '건물을 먼저 눌러 주세요');
       if (!state.purpose) return '용도를 눌러 주세요';
-      if (num('use12') + num('use16') + num('ret12') + num('ret16') <= 0) return '가져가는 수량이나 반납 수량을 입력해 주세요';
+      if (num('use16') + num('ret16') <= 0) return '가져가는 수량이나 반납 수량을 입력해 주세요';
       if (!$('staffName').value.trim()) return '이름을 입력해 주세요';
       return '';
     }
-    if (num('col12') + num('col16') + num('del12') + num('del16') <= 0) return '수거 또는 납품 수량을 입력해 주세요';
+    if (num('col16') + num('del16') <= 0) return '수거 또는 납품 수량을 입력해 주세요';
     return '';
   }
   function summary() {
     var miss = check(), line;
     if (miss) line = miss;
-    else if (state.mode === '직원') line = state.place + ' · ' + dept() + ' · ' + state.purpose + ' · ' + (num('use12') + num('use16')) + '개' + (num('ret12') + num('ret16') > 0 ? ' · 반납 ' + (num('ret12') + num('ret16')) + '개' : '');
-    else line = state.place + ' · 수거 ' + (num('col12') + num('col16')) + '개 · 납품 ' + (num('del12') + num('del16')) + '개';
+    else if (state.mode === '직원') line = state.place + ' · ' + dept() + ' · ' + state.purpose + ' · ' + num('use16') + '개' + (num('ret16') > 0 ? ' · 반납 ' + num('ret16') + '개' : '');
+    else line = state.place + ' · 수거 ' + num('col16') + '개 · 납품 ' + num('del16') + '개';
     $('sumLine').textContent = line;
     $('submitBtn').disabled = !!miss;
   }
@@ -560,13 +553,13 @@
 
   $('submitBtn').addEventListener('click', function () {
     if (check()) return;
-    var rec = { place: state.place, type: state.mode };
+    var rec = { place: state.place, type: state.mode, memo: NOSIZE };
     if (state.mode === '직원') {
       rec.dept = dept(); rec.purpose = state.purpose; rec.name = $('staffName').value.trim();
-      rec.use12 = num('use12'); rec.use16 = num('use16'); rec.ret12 = num('ret12'); rec.ret16 = num('ret16');
+      rec.use16 = num('use16'); rec.ret16 = num('ret16');
     } else {
       rec.name = $('vendorName').value.trim();
-      rec.col12 = num('col12'); rec.col16 = num('col16'); rec.del12 = num('del12'); rec.del16 = num('del16');
+      rec.col16 = num('col16'); rec.del16 = num('del16');
     }
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '기록하는 중…';
     api.add(rec).then(function (st) {
@@ -614,7 +607,7 @@
     $('kMonth').textContent = fmt(st.sum.month);
     $('kTotal').textContent = fmt(st.sum.total);
     var sk = st.stock || { s12: 0, s16: 0 };
-    [['kS12', sk.s12], ['kS16', sk.s16], ['kSAll', sk.s12 + sk.s16]].forEach(function (x) {
+    [['kSAll', sk.s12 + sk.s16]].forEach(function (x) {
       $(x[0]).textContent = fmt(x[1]); $(x[0]).parentNode.classList.toggle('low', x[1] <= 0);
     });
     var tot = { ret: 0, del: 0, col: 0 };
@@ -657,37 +650,30 @@
       return { name: ymText(ym), ym: ym, v: v };
     });
   }
-  function statTable(box, first, list, open, empty, redraw) {
+  function statTable(box, first, list, empty) {
     if (!list.length) { box.innerHTML = '<div class="empty">' + empty + '</div>'; return; }
     var sum = [0, 0, 0, 0];
     function cells(v, bold) {
       var use = v[0] + v[1], ret = v[2] + v[3], out = use - ret, b = bold ? ' style="font-weight:800"' : '';
       return '<td class="n"' + b + '>' + fmt(use) + '</td><td class="n"' + b + '>' + fmt(ret) + '</td><td class="n" style="font-weight:800;color:' + (out > 0 ? 'var(--warn)' : 'var(--sub)') + '">' + fmt(out) + '</td>';
     }
-    function sub(label, u, r) {
-      return '<tr><td class="muted" style="padding-left:16px">' + label + '</td><td class="n muted">' + fmt(u) + '</td><td class="n muted">' + fmt(r) + '</td><td class="n muted">' + fmt(u - r) + '</td></tr>';
-    }
     box.innerHTML = '<table style="min-width:0"><tr><th>' + first + '</th><th class="n">사용</th><th class="n">반납</th><th class="n">미반납</th></tr>' +
-      list.map(function (d, i) {
+      list.map(function (d) {
         add4(sum, d.v);
-        return '<tr data-s="' + i + '" style="cursor:pointer"><td>' + esc(d.name) + '</td>' + cells(d.v) + '</tr>' +
-          (open[d.name] ? sub('12oz', d.v[0], d.v[2]) + sub('16oz', d.v[1], d.v[3]) : '');
+        return '<tr><td>' + esc(d.name) + '</td>' + cells(d.v) + '</tr>';
       }).join('') +
-      '<tr><td style="font-weight:800">합계</td>' + cells(sum, true) + '</tr>' + sub('12oz', sum[0], sum[2]) + sub('16oz', sum[1], sum[3]) + '</table>';
-    [].forEach.call(box.querySelectorAll('tr[data-s]'), function (tr) {
-      tr.addEventListener('click', function () { var n = list[+tr.getAttribute('data-s')].name; open[n] = !open[n]; redraw(); });
-    });
+      '<tr><td style="font-weight:800">합계</td>' + cells(sum, true) + '</tr></table>';
   }
   function statsCard(ids) {
-    var ST = null, key = 'm', open = {}, openM = {};
+    var ST = null, key = 'm';
     function draw(st) {
       if (st) ST = st;
       if (!ST) return;
       $(ids.label).textContent = key === 'm' ? '(' + ymText(ST.month) + ')' : '(처음부터 지금까지)';
       $(ids.m).style.color = key === 'm' ? 'var(--g)' : 'var(--sub)';
       $(ids.t).style.color = key === 't' ? 'var(--g)' : 'var(--sub)';
-      statTable($(ids.box), '부서', deptRows(ST, key), open, key === 'm' ? '이번 달 기록이 없습니다' : '아직 기록이 없습니다', function () { draw(); });
-      statTable($(ids.months), '월', monthRows(ST), openM, '아직 기록이 없습니다', function () { draw(); });
+      statTable($(ids.box), '부서', deptRows(ST, key), key === 'm' ? '이번 달 기록이 없습니다' : '아직 기록이 없습니다');
+      statTable($(ids.months), '월', monthRows(ST), '아직 기록이 없습니다');
     }
     $(ids.m).addEventListener('click', function () { key = 'm'; draw(); });
     $(ids.t).addEventListener('click', function () { key = 't'; draw(); });
@@ -707,8 +693,8 @@
     });
   }
   function exportExcel(st, records) {   // records: 관리자만(이름 포함 전체 기록)
-    var HEAD = ['사용 12oz', '사용 16oz', '사용 계', '반납 12oz', '반납 16oz', '반납 계', '미반납'];
-    function line(name, v) { return [name, v[0], v[1], v[0] + v[1], v[2], v[3], v[2] + v[3], v[0] + v[1] - v[2] - v[3]]; }
+    var HEAD = ['사용', '반납', '미반납'];
+    function line(name, v) { return [name, v[0] + v[1], v[2] + v[3], v[0] + v[1] - v[2] - v[3]]; }
     function sheet(first, list) {
       var sum = [0, 0, 0, 0], out = [[first].concat(HEAD)];
       list.forEach(function (d) { add4(sum, d.v); out.push(line(d.name, d.v)); });
@@ -728,7 +714,9 @@
       ['월별 사용량', sheet('월', monthRows(st).reverse())],
       ['부서별 월별 사용량', cross]
     ];
-    if (records) sheets.push(['기록', [['일시', '장소', '구분', '부서', '용도', '이름', '사용 12oz', '사용 16oz', '반납 12oz', '반납 16oz', '수거 12oz', '수거 16oz', '납품 12oz', '납품 16oz', '비고']].concat(records)]);
+    if (records) sheets.push(['기록', [['일시', '장소', '구분', '부서', '용도', '이름', '사용', '반납', '수거', '납품', '비고']].concat(records.map(function (r) {
+      return r.slice(0, 6).concat([r[6] + r[7], r[8] + r[9], r[10] + r[11], r[12] + r[13], r[14] === NOSIZE ? '' : r[14]]);
+    }))]);
     var now = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var fname = '다회용컵 관리대장_' + now.getFullYear() + '-' + p2(now.getMonth() + 1) + '-' + p2(now.getDate());
     function save(blob, name) {
@@ -895,7 +883,7 @@
     $('admSave').addEventListener('click', function () {
       var c = { places: values($('edPlaces')).map(function (v) { return v.name; }),
         purposes: values($('edPurposes')).map(function (v) { return v.name; }), depts: values($('edDepts')),
-        base: { s12: parseInt($('base12').value, 10) || 0, s16: parseInt($('base16').value, 10) || 0 } };
+        base: { s12: 0, s16: parseInt($('baseAll').value, 10) || 0 } };
       if (!c.places.length || !c.purposes.length || !c.depts.length) return toast('장소·용도·부서는 각각 하나 이상 있어야 합니다.', true);
       var b = $('admSave'); b.disabled = true;
       adm.save(c).then(function (cfg) { b.disabled = false; drawConfig(cfg); toast('설정을 저장했습니다'); })
@@ -917,7 +905,7 @@
         data.records.map(function (r, i) {
           var staff = r.type === '직원 사용';
           var who = staff ? esc(r.dept) + ' <span class="muted">' + esc(r.purpose) + '</span>' : '<span class="tag v">업체</span>';
-          var qty = staff ? '12oz ' + fmt(r.use12) + ' · 16oz ' + fmt(r.use16) + (r.ret12 + r.ret16 ? '<br>반납 12oz ' + fmt(r.ret12) + ' · 16oz ' + fmt(r.ret16) : '') : '수거 ' + fmt(r.col12 + r.col16) + ' · 납품 ' + fmt(r.del12 + r.del16);
+          var qty = staff ? '사용 ' + fmt(r.use12 + r.use16) + ' · 반납 ' + fmt(r.ret12 + r.ret16) : '수거 ' + fmt(r.col12 + r.col16) + ' · 납품 ' + fmt(r.del12 + r.del16);
           return '<tr><td class="muted" style="white-space:nowrap">' + esc(r.time) + '</td><td>' + esc(r.place) + '</td><td>' + who + '</td><td>' + esc(r.name) +
             '</td><td class="n">' + qty + '</td><td class="n"><button type="button" class="btn del" data-i="' + i + '">삭제</button></td></tr>';
         }).join('') + '</table>';
@@ -934,7 +922,7 @@
       adm.get().then(function (data) {
         $('admLogin').classList.add('hide'); $('admBody').classList.remove('hide');
         drawConfig(data.config); drawRecords(data);
-        if (data.base) { $('base12').value = data.base.s12; $('base16').value = data.base.s16; }
+        if (data.base) $('baseAll').value = data.base.s12 + data.base.s16;
       }).catch(fail);
     }
     $('admReload').addEventListener('click', load);
