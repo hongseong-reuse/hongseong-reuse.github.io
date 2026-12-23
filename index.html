@@ -197,6 +197,7 @@
       <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량.</p>
     </div>
     <div class="card"><h2>월별 사용량</h2><div class="scroll" id="sMonths"></div></div>
+    <div class="card"><h2>월별 금액 <span class="muted">(납품 수량 × 단가)</span></h2><div class="scroll" id="sAmount"></div></div>
     <div class="card"><h2>이번 달 용도별 사용량</h2><div id="sPurposes"></div></div>
     <button type="button" class="btn" id="sExcel" style="width:100%;margin-bottom:10px">엑셀로 내려받기</button>
     <p class="muted" id="asOf" style="text-align:center"></p>
@@ -225,6 +226,7 @@
         <p class="muted" style="margin:8px 0 0">미반납 = 가져간 수량 − 반납 수량.</p>
       </div>
       <div class="card"><h2>월별 사용량</h2><div class="scroll" id="admMonths"></div></div>
+      <div class="card"><h2>월별 금액 <span class="muted">(납품 수량 × 단가)</span></h2><div class="scroll" id="admAmount"></div></div>
       <div class="cols">
         <div class="card">
           <h2>부서와 분류 <span class="muted">(건물)</span></h2>
@@ -290,7 +292,7 @@
     var a = [].slice.call(arguments, 1);
     if (GAS) return new Promise(function (ok, no) { var r = google.script.run.withSuccessHandler(ok).withFailureHandler(no); r[name].apply(r, a); });
     // 불러오기(설정·현황)는 연결이 끊기면 두 번까지 다시 시도. 기록 저장은 중복 방지를 위해 한 번만.
-    var tries = (name === 'getConfig' || name === 'getStatus') ? 3 : 1;
+    var tries = (name === 'getConfig' || name === 'getStatus' || name === 'getHistory') ? 3 : 1;
     function once() {
       return fetch(API_URL, { method: 'POST', credentials: 'omit', redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: name, args: a }) })
@@ -348,7 +350,10 @@
   // ---------- 서버 연결 ----------
   var api = LIVE ? {
     add: function (r) { return rpc('addRecord', r); },
-    status: function () { return rpc('getStatus'); }
+    status: function () { return rpc('getStatus'); },
+    delivered: function () { return rpc('getHistory').then(function (h) {
+      var o = {}; h.monthly.forEach(function (m) { o[m.month] = m.del12 + m.del16; }); return o;
+    }); }
   } : (function () {  // 시험용: 이 기기에만 저장
     var KEY = 'cupLedgerDemo';
     function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
@@ -376,7 +381,8 @@
       add: function (r) { var rows = load(); var x = { at: Date.now(), place: r.place, type: r.type, dept: r.dept || '', purpose: r.purpose || '', name: r.name || '',
           use12: +r.use12 || 0, use16: +r.use16 || 0, ret12: +r.ret12 || 0, ret16: +r.ret16 || 0, col12: +r.col12 || 0, col16: +r.col16 || 0, del12: +r.del12 || 0, del16: +r.del16 || 0 };
         rows.push(x); localStorage.setItem(KEY, JSON.stringify(rows)); return Promise.resolve(status()); },
-      status: function () { return Promise.resolve(status()); }
+      status: function () { return Promise.resolve(status()); },
+      delivered: function () { return Promise.resolve(sumDelivered(load(), function (r) { return [day(new Date(r.at)), r.del12 + r.del16]; })); }
     };
   })();
 
@@ -682,6 +688,38 @@
   var LAST_STATS = null;
   var drawS = statsCard({ label: 'sStatMonth', m: 'sStatM', t: 'sStatT', box: 'sStats', months: 'sMonths' });
 
+  // ---------- 월별 금액 = 그 달 납품 수량 × 단가 ----------
+  // 단가가 바뀌면 [적용 시작 월, 원] 한 줄을 아래에 더함 (2026년 견적서 130원, 2027년 1월 견적서 200원)
+  var PRICES = [['0000-00', 130], ['2027-01', 200]];
+  function priceOf(ym) { var w = 0; PRICES.forEach(function (p) { if (ym >= p[0]) w = p[1]; }); return w; }
+  function sumDelivered(rows, pick) {   // pick(줄) → ['yyyy-MM-dd…', 납품 수량]
+    var o = {};
+    rows.forEach(function (r) { var x = pick(r), ym = x[0].slice(0, 7); if (x[1] > 0) o[ym] = (o[ym] || 0) + x[1]; });
+    return o;
+  }
+  function amountRows(del) {   // 최근 달이 위로
+    return Object.keys(del).filter(function (ym) { return del[ym] > 0; }).sort().reverse()
+      .map(function (ym) { return { name: ymText(ym), qty: del[ym], price: priceOf(ym), won: del[ym] * priceOf(ym) }; });
+  }
+  function drawAmount(box, del, msg) {
+    var list = del ? amountRows(del) : [], q = 0, w = 0;
+    if (!list.length) { box.innerHTML = '<div class="empty">' + (msg || '아직 납품 기록이 없습니다') + '</div>'; return; }
+    box.innerHTML = '<table style="min-width:0"><tr><th>월</th><th class="n">납품</th><th class="n">단가</th><th class="n">금액</th></tr>' +
+      list.map(function (r) {
+        q += r.qty; w += r.won;
+        return '<tr><td>' + esc(r.name) + '</td><td class="n">' + fmt(r.qty) + '</td><td class="n">' + fmt(r.price) + '원</td><td class="n" style="font-weight:800">' + fmt(r.won) + '원</td></tr>';
+      }).join('') +
+      '<tr><td style="font-weight:800">합계</td><td class="n" style="font-weight:800">' + fmt(q) + '</td><td></td><td class="n" style="font-weight:800">' + fmt(w) + '원</td></tr></table>';
+  }
+  var LAST_DEL = null;
+  // 월별 자료를 못 받았을 때: 기록이 이번 달뿐이면 납품 누계가 곧 이번 달 수량
+  function deliveredFromStatus(st) {
+    var m = st && st.stats ? st.stats.months : [];
+    if (m.length !== 1 || m[0] !== st.month) return null;
+    var o = {}; o[st.month] = st.places.reduce(function (n, p) { return n + (p.del || 0); }, 0);
+    return o;
+  }
+
   // ---------- 엑셀로 내려받기 ----------
   function loadXlsx() {
     if (window.XLSX) return Promise.resolve();
@@ -692,7 +730,7 @@
       document.head.appendChild(s);
     });
   }
-  function exportExcel(st, records) {   // records: 관리자만(이름 포함 전체 기록)
+  function exportExcel(st, records, del) {   // records: 관리자만(이름 포함 전체 기록)
     var HEAD = ['사용', '반납', '미반납'];
     function line(name, v) { return [name, v[0] + v[1], v[2] + v[3], v[0] + v[1] - v[2] - v[3]]; }
     function sheet(first, list) {
@@ -714,6 +752,11 @@
       ['월별 사용량', sheet('월', monthRows(st).reverse())],
       ['부서별 월별 사용량', cross]
     ];
+    if (del) {
+      var am = amountRows(del).reverse(), aq = 0, aw = 0;
+      am.forEach(function (r) { aq += r.qty; aw += r.won; });
+      sheets.splice(3, 0, ['월별 금액', [['월', '납품 수량', '단가(원)', '금액(원)']].concat(am.map(function (r) { return [r.name, r.qty, r.price, r.won]; }), [['합계', aq, '', aw]])]);
+    }
     if (records) sheets.push(['기록', [['일시', '장소', '구분', '부서', '용도', '이름', '사용', '반납', '수거', '납품', '비고']].concat(records.map(function (r) {
       return r.slice(0, 6).concat([r[6] + r[7], r[8] + r[9], r[10] + r[11], r[12] + r[13], r[14] === NOSIZE ? '' : r[14]]);
     }))]);
@@ -743,11 +786,22 @@
   $('sExcel').addEventListener('click', function () {
     if (!LAST_STATS) return toast('현황을 아직 불러오지 못했습니다.', true);
     var b = $('sExcel'); b.disabled = true;
-    exportExcel(LAST_STATS, null).then(function () { b.disabled = false; }, function () { b.disabled = false; toast('파일을 만들지 못했습니다.', true); });
+    exportExcel(LAST_STATS, null, LAST_DEL).then(function () { b.disabled = false; }, function () { b.disabled = false; toast('파일을 만들지 못했습니다.', true); });
   });
 
   function refresh() {
-    api.status().then(render).catch(function () { toast('현황을 불러오지 못했습니다.', true); });
+    if (!LAST_DEL) drawAmount($('sAmount'), null, '불러오는 중입니다…');
+    var viaStatus = api.status().then(function (st) {
+      render(st);
+      var d = deliveredFromStatus(st);
+      if (d) { LAST_DEL = d; drawAmount($('sAmount'), d); }
+    });
+    viaStatus.catch(function () { toast('현황을 불러오지 못했습니다.', true); });
+    api.delivered().then(function (d) {
+      return viaStatus.catch(function () {}).then(function () { LAST_DEL = d; drawAmount($('sAmount'), d); });
+    }).catch(function () {
+      viaStatus.catch(function () {}).then(function () { if (!LAST_DEL) drawAmount($('sAmount'), null, '월별 납품 수량을 불러오지 못했습니다'); });
+    });
   }
 
   // ---------- QR 인쇄 ----------
@@ -894,11 +948,18 @@
     var drawStats = statsCard({ label: 'admStatMonth', m: 'admStatM', t: 'admStatT', box: 'admStats', months: 'admMonths' });
     $('admExcel').addEventListener('click', function () {
       var b = $('admExcel'); b.disabled = true;
-      adm.exp().then(function (d) { return exportExcel(d.stats, d.rows); })
+      adm.exp().then(function (d) { return exportExcel(d.stats, d.rows, sumDelivered(d.rows, function (r) { return [r[0], r[12] + r[13]]; })); })
         .then(function () { b.disabled = false; }).catch(function (e) { b.disabled = false; fail(e); });
     });
     function drawRecords(data) {
       drawStats(data.stats);
+      if (data.total <= data.records.length) {
+        drawAmount($('admAmount'), sumDelivered(data.records, function (r) { return [new Date(+r.at + 32400000).toISOString(), r.del12 + r.del16]; }));
+      } else {
+        drawAmount($('admAmount'), null, '불러오는 중입니다…');
+        adm.exp().then(function (d) { drawAmount($('admAmount'), sumDelivered(d.rows, function (r) { return [r[0], r[12] + r[13]]; })); })
+          .catch(function () { drawAmount($('admAmount'), null, '월별 납품 수량을 불러오지 못했습니다'); });
+      }
       $('admCount').textContent = '(전체 ' + fmt(data.total) + '건' + (data.total > data.records.length ? ', 최근 ' + data.records.length + '건 표시' : '') + ' · 이름 포함)';
       if (!data.records.length) { $('admRecords').innerHTML = '<div class="empty">아직 기록이 없습니다</div>'; return; }
       $('admRecords').innerHTML = '<table><tr><th>시각</th><th>장소</th><th>부서 · 용도</th><th>이름</th><th class="n">수량</th><th></th></tr>' +
