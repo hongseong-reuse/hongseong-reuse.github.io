@@ -84,6 +84,22 @@
   .row .tr { flex:1; height:10px; background:#edf2ef; border-radius:99px; overflow:hidden; }
   .row .tr i { display:block; height:100%; background:var(--g); border-radius:99px; }
   .row .q { width:56px; text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
+  /* 부서별 월별 사용량 그래프 */
+  .dchead { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .dchead select { border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; font-size:15px; font-weight:700; font-family:inherit; background:#fff; color:var(--g); }
+  .dchead b { font-size:15px; text-align:right; font-variant-numeric:tabular-nums; }
+  .dc summary { list-style:none; cursor:pointer; padding:8px 0; }
+  .dc summary::-webkit-details-marker { display:none; }
+  .dc .ln { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:15px; margin-bottom:4px; }
+  .dc .ln span:first-child { min-width:0; word-break:keep-all; }
+  .dc .ln .v { flex:none; font-variant-numeric:tabular-nums; }
+  .dc .ln .v b { display:inline-block; min-width:52px; text-align:right; }
+  .dc .ln .v i { font-style:normal; color:var(--sub); display:inline-block; min-width:78px; text-align:right; }
+  .dc .bar1 { display:block; height:10px; }
+  .dc .bar1 i { display:block; height:100%; min-width:2px; background:var(--g); border-radius:0 4px 4px 0; }
+  .dc .mon { margin:2px 0 8px; padding:8px 0 4px 12px; border-left:2px solid var(--line); }
+  .dc .mon .ln { font-size:13px; margin:0 0 3px; }
+  .dc .mon .bar1 { height:6px; margin-bottom:8px; }
   table { width:100%; border-collapse:collapse; font-size:14px; }
   th, td { padding:7px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
   th { color:var(--sub); font-size:12px; font-weight:700; }
@@ -191,6 +207,11 @@
       <div class="kpi"><b id="kCol">-</b><span>수거 누계</span></div>
     </div>
     <div class="card">
+      <h2>부서별 월별 사용량 <span class="muted">(많이 사용한 순)</span></h2>
+      <div id="sDepts"></div>
+      <p class="muted" style="margin:8px 0 0">부서를 누르면 월별로 볼 수 있습니다. 금액 = 가져간 수량 × 단가. 아래 ‘월별 금액’은 업체가 납품한 수량 기준이라 합계가 서로 다릅니다.</p>
+    </div>
+    <div class="card">
       <h2>부서별 이용·반납 현황 <span class="muted" id="sStatMonth"></span>
         <span style="float:right"><button type="button" class="btn del" id="sStatM">이번 달</button><button type="button" class="btn del" id="sStatT">누적</button></span></h2>
       <div class="scroll" id="sStats" style="clear:both"></div>
@@ -219,6 +240,11 @@
       <button type="button" class="btn pri" id="admLoginBtn" style="width:100%">로그인</button>
     </div>
     <div id="admBody" class="hide">
+      <div class="card">
+        <h2>부서별 월별 사용량 <span class="muted">(많이 사용한 순)</span></h2>
+        <div id="admDepts"></div>
+        <p class="muted" style="margin:8px 0 0">부서를 누르면 월별로 볼 수 있습니다. 금액 = 가져간 수량 × 단가. 아래 ‘월별 금액’은 업체가 납품한 수량 기준이라 합계가 서로 다릅니다.</p>
+      </div>
       <div class="card">
         <h2>부서별 이용·반납 현황 <span class="muted" id="admStatMonth"></span>
           <span style="float:right"><button type="button" class="btn del" id="admStatM">이번 달</button><button type="button" class="btn del" id="admStatT">누적</button></span></h2>
@@ -670,10 +696,49 @@
       }).join('') +
       '<tr><td style="font-weight:800">합계</td>' + cells(sum, true) + '</tr></table>';
   }
+  // ---------- 부서별 월별 사용량 그래프(많이 사용한 순) ----------
+  function deptUse(d, months) {   // months에 든 달의 가져간 수량과 금액(달마다 그 달 단가)
+    var o = { name: d.name, qty: 0, won: 0 };
+    months.forEach(function (ym) { var m = d.mon[ym]; if (m) { o.qty += m[0] + m[1]; o.won += (m[0] + m[1]) * priceOf(ym); } });
+    return o;
+  }
+  function deptChart(box) {
+    var ST = null, pick = '', TOP = 10, all = false;
+    function line(name, x, max) {
+      return '<span class="ln"><span>' + esc(name) + '</span><span class="v"><b>' + fmt(x.qty) + '개</b><i>' + fmt(x.won) + '원</i></span></span>' +
+        '<span class="bar1"><i style="width:' + (x.qty / max * 100).toFixed(1) + '%"></i></span>';
+    }
+    return function draw(st) {
+      if (st) ST = st;
+      var months = ST.months.slice();
+      if (months.indexOf(ST.month) < 0) months.push(ST.month);
+      months.sort().reverse();
+      if (pick !== 'all' && months.indexOf(pick) < 0) pick = ST.month;
+      var use = pick === 'all' ? months : [pick], sum = { qty: 0, won: 0 };
+      var list = ST.depts.map(function (d) { var x = deptUse(d, use); x.d = d; return x; })
+        .filter(function (x) { return x.qty > 0; })
+        .sort(function (a, b) { return b.qty - a.qty || a.name.localeCompare(b.name, 'ko'); });
+      list.forEach(function (x) { sum.qty += x.qty; sum.won += x.won; });
+      box.innerHTML = '<div class="dchead"><select aria-label="볼 기간">' +
+        months.map(function (ym) { return '<option value="' + ym + '"' + (ym === pick ? ' selected' : '') + '>' + ymText(ym) + '</option>'; }).join('') +
+        '<option value="all"' + (pick === 'all' ? ' selected' : '') + '>전체 기간</option></select><b>합계 ' + fmt(sum.qty) + '개 · ' + fmt(sum.won) + '원</b></div>' +
+        (list.length ? list.slice(0, all ? list.length : TOP).map(function (x, i) {
+          var mons = months.map(function (ym) { var m = deptUse(x.d, [ym]); m.name = ymText(ym); return m; }).filter(function (m) { return m.qty > 0; });
+          var mx = Math.max.apply(null, mons.map(function (m) { return m.qty; }));
+          return '<details class="dc"><summary>' + line((i + 1) + '. ' + x.name, x, list[0].qty) + '</summary><div class="mon">' +
+            mons.map(function (m) { return line(m.name, m, mx); }).join('') + '</div></details>';
+        }).join('') : '<div class="empty">이 기간에 기록이 없습니다</div>') +
+        (list.length > TOP ? '<button type="button" class="btn" style="width:100%;margin-top:8px">' + (all ? '상위 ' + TOP + '개 부서만 보기' : '나머지 ' + (list.length - TOP) + '개 부서 더 보기') + '</button>' : '');
+      box.querySelector('select').addEventListener('change', function (e) { pick = e.target.value; draw(); box.querySelector('select').focus(); });
+      var more = box.querySelector('button');
+      if (more) more.addEventListener('click', function () { all = !all; draw(); });
+    };
+  }
   function statsCard(ids) {
+    var chart = deptChart($(ids.chart));
     var ST = null, key = 'm';
     function draw(st) {
-      if (st) ST = st;
+      if (st) { ST = st; chart(st); }
       if (!ST) return;
       $(ids.label).textContent = key === 'm' ? '(' + ymText(ST.month) + ')' : '(처음부터 지금까지)';
       $(ids.m).style.color = key === 'm' ? 'var(--g)' : 'var(--sub)';
@@ -686,7 +751,7 @@
     return draw;
   }
   var LAST_STATS = null;
-  var drawS = statsCard({ label: 'sStatMonth', m: 'sStatM', t: 'sStatT', box: 'sStats', months: 'sMonths' });
+  var drawS = statsCard({ label: 'sStatMonth', m: 'sStatM', t: 'sStatT', box: 'sStats', months: 'sMonths', chart: 'sDepts' });
 
   // ---------- 월별 금액 = 그 달 납품 수량 × 단가 ----------
   // 단가가 바뀌면 [적용 시작 월, 원] 한 줄을 아래에 더함 (2026년 견적서 130원, 2027년 1월 견적서 200원)
@@ -750,7 +815,17 @@
       ['부서별(' + ymText(st.month) + ')', sheet('부서', deptRows(st, 'm'))],
       ['부서별(누적)', sheet('부서', deptRows(st, 't'))],
       ['월별 사용량', sheet('월', monthRows(st).reverse())],
-      ['부서별 월별 사용량', cross]
+      ['부서별 월별 사용량', cross],
+      ['부서별 월별 금액', (function () {
+        var tot = months.map(function () { return 0; }), sumAll = 0;
+        var rows = deptRows(st, 't').map(function (d0) {
+          var d = st.depts.filter(function (x) { return x.name === d0.name; })[0];
+          var w = months.map(function (ym, i) { var v = deptUse(d, [ym]).won; tot[i] += v; return v; });
+          var s = w.reduce(function (a, b) { return a + b; }, 0); sumAll += s;
+          return [d.name].concat(w, [s]);
+        });
+        return [['부서'].concat(months.map(function (ym) { return ymText(ym) + '(원)'; }), ['합계(원)'])].concat(rows, [['합계'].concat(tot, [sumAll])]);
+      })()]
     ];
     if (del) {
       var am = amountRows(del).reverse(), aq = 0, aw = 0;
@@ -945,7 +1020,7 @@
     });
 
     // 부서별 이용·반납 현황 · 월별 사용량
-    var drawStats = statsCard({ label: 'admStatMonth', m: 'admStatM', t: 'admStatT', box: 'admStats', months: 'admMonths' });
+    var drawStats = statsCard({ label: 'admStatMonth', m: 'admStatM', t: 'admStatT', box: 'admStats', months: 'admMonths', chart: 'admDepts' });
     $('admExcel').addEventListener('click', function () {
       var b = $('admExcel'); b.disabled = true;
       adm.exp().then(function (d) { return exportExcel(d.stats, d.rows, sumDelivered(d.rows, function (r) { return [r[0], r[12] + r[13]]; })); })
